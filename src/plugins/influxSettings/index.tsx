@@ -38,8 +38,7 @@ export default definePlugin({
     {
       find: '"desktop_settings"===',
       replacement: {
-        match:
-          /(\i=\i=>)(\i\.filter\(\i=>\{var \i,\i;return!\i\.\i\.some\(.+?iconWeight:\i\.iconWeight\}\)\))/,
+        match: /(\i=\i=>)(\i\.filter\(\i=>!\i\.\i\.some\(.+?iconWeight:\i\.iconWeight\}\)\))/,
         replace: "$1$self.addTabs($2)",
       },
     },

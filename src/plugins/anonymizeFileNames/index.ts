@@ -59,9 +59,9 @@ export default definePlugin({
 
   patches: [
     {
-      find: /addFiles\(\i,\i\)\{return \i\(function\*/,
+      find: /async addFiles\(\i,\i\)\{if\(0===/,
       replacement: {
-        match: /addFiles\((\i),(\i)\)\{return \i\(function\*\(\)\{if\(0===\2\.length\)return\[\];/,
+        match: /async addFiles\((\i),(\i)\)\{if\(0===\2\.length\)return\[\];/,
         replace: "$&$2=$self.anonymize($2);",
       },
     },

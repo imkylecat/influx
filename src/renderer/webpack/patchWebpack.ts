@@ -21,7 +21,8 @@ export function onModuleLoaded(listener: ModuleListener): () => void {
 function looksLikeWebpackRequire(value: unknown, modules: unknown): value is WebpackRequire {
   if (typeof value !== "function" || modules == null || typeof modules !== "object") return false;
   const factories = Object.values(modules).slice(0, 10);
-  return factories.length > 0 && factories.every((factory) => typeof factory === "function");
+  if (factories.length > 0) return factories.every((factory) => typeof factory === "function");
+  return /\.call\([^;]+\.exports,[^;]+\.exports,/.test(Function.prototype.toString.call(value));
 }
 
 export function installWebpackHook(pendingPatches: Patch[]): void {

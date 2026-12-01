@@ -136,6 +136,10 @@ export const Stores = {
   Channels: lazy<{ getChannel(id: string): FluxerChannel | undefined }>(() =>
     findByProperties("getChannel", "getGuildChannels", "getPrivateChannels"),
   ),
+  Drafts: lazy<{
+    getDraft(channelId: string): string | undefined;
+    getAllDrafts?(): [channelId: string, draft: string][];
+  }>(() => findByProperties("getDraft", "getDraftSegments")),
   Guilds: lazy<{
     getGuild(id: string): FluxerGuild | undefined;
     handleGuildUpdate(guild: object): void;

@@ -30,7 +30,10 @@ describe("ForceDeveloperMode staff", () => {
   it("makes only the current user staff, and only when the setting is on", () => {
     void mock.module("@webpack/common", () => ({
       ...common,
-      Stores: { ...common.Stores, Users: () => ({ currentUserId: "1" }) },
+      Stores: {
+        ...common.Stores,
+        Users: () => ({ currentUserId: "1", getUser: () => undefined }),
+      },
     }));
     const userModule = compile(
       "function(e,t,n){e.exports=class{constructor(e){this.id=e.id;this._isStaff=e.is_staff;this.flags=0}" +

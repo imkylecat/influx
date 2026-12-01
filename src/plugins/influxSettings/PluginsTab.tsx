@@ -186,6 +186,11 @@ function PluginRow({ plugin, needsReload }: { plugin: PluginDefinition; needsRel
         </p>
       </div>
       <div className={`influx-plugin-actions ${row("settingAction")}`}>
+        {enabled && plugin.action && (
+          <Components.Button variant="secondary" compact onClick={plugin.action.run}>
+            {plugin.action.label}
+          </Components.Button>
+        )}
         {visibleOptions(plugin).length > 0 && (
           <Components.Button
             variant="secondary"

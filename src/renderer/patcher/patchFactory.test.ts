@@ -28,6 +28,19 @@ describe("canonicalizeMatch", () => {
 });
 
 describe("patchFactory", () => {
+  it("compiles a numeric Rspack method factory after replacement", () => {
+    const factory = {
+      123(module: { exports: unknown }) {
+        module.exports = "original";
+      },
+    }[123];
+    const pending: Patch[] = [
+      { plugin: "X", find: "original", replacement: { match: "original", replace: "patched" } },
+    ];
+    assert.equal(run(patchFactory(123, factory, pending, logger)), "patched");
+    assert.deepEqual(errors, []);
+  });
+
   it("applies SilentTyping and consults $self at runtime", () => {
     const pending = pendingFor(silentTyping);
     const store = { active: true };

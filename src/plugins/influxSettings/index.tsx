@@ -38,7 +38,7 @@ export default definePlugin({
       find: '"desktop_settings"===',
       replacement: {
         match:
-          /(\i=\i=>)(\i\.filter\(\i=>\{var \i,\i;return!\i\.\i\.some\(.+?iconWeight:\i\.iconWeight\}\)\))/,
+          /(\i=\i=>)(\i\.filter\(\i=>!\i\.\i\.some\(\i=>\i===\i\.type\)&&\(\i\.isVisible\?\.\(\)\?\?!0\)\)\.map\(\i=>\(\{type:\i\.type,category:\i\.category,label:\i\(\i,\i\.type\),icon:\i\.icon,iconWeight:\i\.iconWeight\}\)\))/,
         replace: "$1$self.addTabs($2)",
       },
     },

@@ -133,27 +133,32 @@ describe("FakeExpressions", () => {
     assert.deepEqual(untouched, { content: "<a:wave:5001>", stickers: [message.stickers[0]] });
   });
 
-  it("prepares messages and edits before Fluxer sends them, and can cancel both", async () => {
-    const factory = compile(`function(module){${asyncRunner}
+  it.each(["generator", "async"])(
+    "prepares and can cancel messages and edits using %s",
+    async (syntax) => {
+      const factory = compile(`function(module){${asyncRunner}
       const events=[],F={debug(){}};
       const Q={A:{consumeLocalSendReservation:()=>!0,rejectLocalRateLimitedSend:(...values)=>events.push(["recover",...values])}};
-      function send(e,t){return ec(function*(){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;let r={content:t.content,stickers:t.stickers};F.debug(\`Enqueueing message for channel \${e}\`);return r})()}
-      function edit(e,t,a,o,l,u){return ec(function*(){var d,m;F.debug(\`Editing message \${t} in channel \${e}\`);return{content:a}})()}
+      ${syntax === "async" ? "async " : ""}function send(e,t){${syntax === "async" ? "let account=0;" : "return ec(function*(){"}if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;let r={content:t.content,stickers:t.stickers};F.debug(\`Enqueueing message for channel \${e}\`);return r${syntax === "async" ? "" : "})()"}}
+      ${syntax === "async" ? "async " : ""}function edit(e,t,a,o,l,u){${syntax === "async" ? "" : "return ec(function*(){var d,m;"}F.debug(\`Editing message \${t} in channel \${e}\`);return{content:a}${syntax === "async" ? "" : "})()"}}
       module.exports={send,edit,events};
     }`);
-    const { send, edit, events } = runPatched(pendingFor(fakeExpressions), factory);
-    const sticker = { id: "6001", name: "hello", animated: false };
-    assert.deepEqual(await send("300", { nonce: "1", content: "", stickers: [sticker] }), {
-      content: `[hello](${STICKER_LINK})`,
-      stickers: [],
-    });
-    assert.deepEqual(await edit("300", "9", "<a:wave:5001>"), { content: `[wave](${EMOJI_LINK})` });
+      const { send, edit, events } = runPatched(pendingFor(fakeExpressions), factory);
+      const sticker = { id: "6001", name: "hello", animated: false };
+      assert.deepEqual(await send("300", { nonce: "1", content: "", stickers: [sticker] }), {
+        content: `[hello](${STICKER_LINK})`,
+        stickers: [],
+      });
+      assert.deepEqual(await edit("300", "9", "<a:wave:5001>"), {
+        content: `[wave](${EMOJI_LINK})`,
+      });
 
-    resetPatching({ ...fakeExpressions, preSend: async () => false, preEdit: async () => false });
-    assert.equal(await send("300", { nonce: "2", content: "x", hasAttachments: true }), null);
-    assert.deepEqual(events, [["recover", "300", "2", true]]);
-    assert.equal(await edit("300", "9", "x"), null);
-  });
+      resetPatching({ ...fakeExpressions, preSend: async () => false, preEdit: async () => false });
+      assert.equal(await send("300", { nonce: "2", content: "x", hasAttachments: true }), null);
+      assert.deepEqual(events, [["recover", "300", "2", true]]);
+      assert.equal(await edit("300", "9", "x"), null);
+    },
+  );
 
   it("recognizes only links to this instance's emojis and stickers", () => {
     assert.deepEqual(parseFakeExpression(EMOJI_LINK), {

@@ -12,6 +12,7 @@ export interface PluginDefinition {
   patches?: PatchDefinition[];
   settings?: PluginSettings<any>;
   required?: boolean;
+  action?: { label: string; run: () => void };
   start?(): void;
   stop?(): void;
 }

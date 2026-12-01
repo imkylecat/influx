@@ -83,8 +83,8 @@ describe("UwUifier", () => {
 
   it("uwuifies changed edits when every message is uwuified", async () => {
     const messageCommandsModule = compile(
-      "function(e){const eF={debug(){}};function eI(e){return function(){const t=e.apply(this,arguments);return Promise.resolve(t.next().value)}}" +
-        "function eY(e,t,a,o,l,u){return eI(function*(){var d,m;eF.debug(`Editing message ${t} in channel ${e}`);return a})()}e.exports=eY}",
+      "function(e){const eF={debug(){}};" +
+        "async function eY(e,t,a,o,l,u){eF.debug(`Editing message ${t} in channel ${e}`);return a}e.exports=eY}",
     );
     const edit = runPatched(pendingFor(uwuifier), messageCommandsModule);
     const findMessages = Stores.Messages;

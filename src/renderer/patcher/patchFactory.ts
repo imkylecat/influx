@@ -33,7 +33,7 @@ function matchesFind(code: string, find: string | RegExp): boolean {
 
 const evaluateFactory = (code: string, id: ModuleId, plugins: string[]): ModuleFactory =>
   (0, eval)(
-    `// Influx patched module ${id} (${plugins.join(", ")})\n0,${code}\n//# sourceURL=InfluxPatched/${id}`,
+    `// Influx patched module ${id} (${plugins.join(", ")})\n0,${code.replace(/^\d+(?=\()/, "function")}\n//# sourceURL=InfluxPatched/${id}`,
   );
 
 interface PatchLogger {

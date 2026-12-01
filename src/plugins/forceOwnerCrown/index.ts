@@ -12,6 +12,9 @@ export default definePlugin({
     "hideOwnerCrown:",
   ].map((find) => ({
     find,
-    replacement: { match: /\i\.features\.has\(\i\.\i\.HIDE_OWNER_CROWN\)/, replace: "!1" },
+    replacement: {
+      match: /(?:\i\.)*\i(?:\(\i\)\?)?\.features\.has\(\i\.\i\.HIDE_OWNER_CROWN\)/,
+      replace: "!1",
+    },
   })),
 });

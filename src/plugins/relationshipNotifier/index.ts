@@ -203,9 +203,9 @@ export default definePlugin({
 
   patches: [
     {
-      find: 'case"remove":yield',
+      find: 'case"remove":await',
       replacement: {
-        match: /(case"remove":yield \i\.\i\.delete\(\i\.\i\.USER_RELATIONSHIP\()(\i\.userId)\)/,
+        match: /(case"remove":await \i\.\i\.delete\(\i\.\i\.USER_RELATIONSHIP\()(\i\.userId)\)/,
         replace: "$1$self.markSelfAction($2))",
       },
     },
@@ -219,7 +219,7 @@ export default definePlugin({
     {
       find: "Failed to update nickname for user ",
       replacement: {
-        match: /(yield \i\.\i\.delete\(\i\.\i\.CHANNEL\()(\i)\)/,
+        match: /(await \i\.\i\.delete\(\i\.\i\.CHANNEL\()(\i)\)/,
         replace: "$1$self.markSelfAction($2))",
       },
     },
@@ -248,8 +248,9 @@ export default definePlugin({
     {
       find: '"app.guilds-layout.nagbar-stack"',
       replacement: {
-        match: /nagbar:!(\i)&&(\i)\.length>0\?/,
-        replace: "nagbar:!$1&&($2.length>0||$self.hasBanner())?",
+        match:
+          /(\i)\.length>0(&&\(0,\i\.jsx\)\("div",\{className:\i\.\i,"data-flx":"app\.guilds-layout\.nagbar-stack")/,
+        replace: "($1.length>0||$self.hasBanner())$2",
       },
     },
   ],

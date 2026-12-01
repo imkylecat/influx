@@ -81,7 +81,7 @@ export default definePlugin({
         {
           match: /(?=if\(!(\i\.\i)\.consumeLocalSendReservation\((\i),(\i)\.nonce\)\))/,
           replace:
-            "if(!(yield $self.authorize($2,$3.nonce))){$1.rejectLocalRateLimitedSend($2,$3.nonce,$3.hasAttachments);return null;}",
+            "if(!(await $self.authorize($2,$3.nonce))){$1.rejectLocalRateLimitedSend($2,$3.nonce,$3.hasAttachments);return null;}",
         },
         {
           match: /return (\i\.\i)\.reserveLocalSend\((\i),(\i)\)/,

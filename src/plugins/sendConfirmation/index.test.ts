@@ -60,10 +60,9 @@ describe("SendConfirmation", () => {
 
   it("gates sends before reservations and uploads, and preserves cancellation recovery", async () => {
     const factory = compile(`function(module){
-      function ec(fn){return function(){const iterator=fn.apply(this,arguments);return new Promise((resolve,reject)=>{function step(value){let next;try{next=iterator.next(value)}catch(error){reject(error);return}if(next.done)resolve(next.value);else Promise.resolve(next.value).then(step,reject)}step()})}}
       const events=[];
       const Q={A:{consumeLocalSendReservation:(...args)=>(events.push(["consume",...args]),true),rejectLocalRateLimitedSend:(...args)=>events.push(["recover",...args]),reserveLocalSend:(...args)=>(events.push(["reserve",...args]),true)}};
-      function send(e,t){return ec(function*(){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;events.push(["upload",t]);events.push(["Enqueueing message for channel",e]);return t})()}
+      async function send(e,t){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;events.push(["upload",t]);events.push(["Enqueueing message for channel",e]);return t}
       function reserve(e,t){return Q.A.reserveLocalSend(e,t)}
       module.exports={send,reserve,events};
     }`);

@@ -8,3 +8,5 @@ export const Contributor = Object.freeze({
 } satisfies Record<string, Contributor>);
 
 export const INFLUX_SERVER_INVITE_CODE = "5YmmEFoj";
+
+export const ForkAuthor = { name: "xBandaku", ids: ["1576384985256960002"] } satisfies Contributor;

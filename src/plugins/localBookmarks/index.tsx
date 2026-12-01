@@ -1,5 +1,6 @@
 import definePlugin from "@api/Plugins";
 import { getPluginData, saveSettings, useSettings } from "@api/Settings";
+import { ForkAuthor } from "@utils/constants";
 import { Components, goToMessage, Modals, React, showToast, Stores } from "@webpack/common";
 import type { FluxerMessage } from "@webpack/fluxer";
 
@@ -104,7 +105,13 @@ function BookmarkList() {
 export default definePlugin({
   name: NAME,
   description: "Save and search message bookmarks on this device.",
-  authors: [],
+  authors: [ForkAuthor],
+  sourceCredits: [
+    {
+      label: "Inspired by FavoriteAnything by Davri and nin0dev",
+      url: "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/favoriteAnything",
+    },
+  ],
   action: {
     label: "Open bookmarks",
     run() {

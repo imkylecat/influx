@@ -1,4 +1,5 @@
 import definePlugin from "@api/Plugins";
+import { ForkAuthor } from "@utils/constants";
 import { Components, findIcon, Modals, React, showToast, Stores } from "@webpack/common";
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -91,7 +92,13 @@ function ComposerButton({ channelId }: { channelId: string }) {
 export default definePlugin({
   name: "DraftSplitter",
   description: "Splits long drafts into messages you can copy and send in order.",
-  authors: [],
+  authors: [ForkAuthor],
+  sourceCredits: [
+    {
+      label: "Composer integration inspired by SplitLargeMessages by Reycko and justjxke",
+      url: "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/splitLargeMessages",
+    },
+  ],
   action: {
     label: "Split a draft",
     run: () => openDraftSplitter(),

@@ -34,7 +34,7 @@ describe("ForceDeveloperMode staff", () => {
     }));
     const userModule = compile(
       "function(e,t,n){e.exports=class{constructor(e){this.id=e.id;this._isStaff=e.is_staff;this.flags=0}" +
-        "isStaff(){var e;return null!=(e=this._isStaff)?e:(this.flags&1)!=0}}}",
+        "isStaff(){return this._isStaff??(this.flags&1)!=0}}}",
     );
     const User = runPatched(pendingFor(forceDeveloperMode), userModule);
     const store = forceDeveloperMode.settings.store as Record<string, unknown>;

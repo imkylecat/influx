@@ -27,7 +27,7 @@ export default definePlugin({
       },
     },
     {
-      find: "isStaff(){var",
+      find: "isStaff(){return",
       replacement: {
         match: /isStaff\(\)\{/,
         replace: "$&if($self.isForcedStaff(this))return!0;",

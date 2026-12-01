@@ -111,7 +111,7 @@ export default definePlugin({
           replace: "$self.defineFlags(this,e.flags),",
         },
         {
-          match: /(flags:null!=\((\i)=e\.flags\)\?\2:)this\.flags/,
+          match: /(flags:e\.flags\?\?)this\.flags/,
           replace: "$1$self.realFlags.get(this)",
         },
         {

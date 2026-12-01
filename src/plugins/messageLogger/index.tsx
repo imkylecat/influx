@@ -268,9 +268,11 @@ export default definePlugin({
       find: /handleMessageDeleteBulk\(\i\)\{(?:this\.forgetHeldMessages\(|let \i=\i\.\i\.get\()/,
       replacement: {
         match:
-          /((\i\.\i\.getOrCreate\((\i)\.channelId\))\.applyLoadedWindow\(\{windowMessages:)\3\.messages,|(handleLoadMessagesSuccess\((\i)\)\{let \i,(\i)=\i\.\i\.getOrCreate\(\5\.channelId\)[^]{0,850}?\6\.applyLoadedWindow\(\{windowMessages:)\5\.messages,/,
+          /((\i\.\i\.getOrCreate\((\i)\.channelId\))\.applyLoadedWindow\(\{windowMessages:)\3\.messages,|(handleLoadMessagesSuccess\((\i)\)\{let \i,(\i)=\i\.\i\.getOrCreate\(\5\.channelId\)[^;]{0,350};)(?=\i=null!=\5\.reconcileSeeded)/,
         replace: (_, legacyPrefix, legacyStore, legacyWindow, prefix, window, store) =>
-          `${legacyPrefix ?? prefix}$self.withDeleted(${legacyWindow ?? window},${legacyStore ?? store}),`,
+          legacyPrefix
+            ? `${legacyPrefix}$self.withDeleted(${legacyWindow},${legacyStore}),`
+            : `${prefix}${window}=$self.restoreLoadedWindow(${window},${store});`,
       },
     },
     {
@@ -377,6 +379,18 @@ export default definePlugin({
       ...(editHistory.get(message.id) ?? []),
       { content: message.content, timestamp: message.editedTimestamp ?? message.timestamp },
     ]);
+  },
+
+  restoreLoadedWindow(
+    window: LoadedWindow & { jump?: unknown; reconcileSeeded?: { newer: boolean } | null },
+    current: FluxerChannelMessages & { ready?: boolean },
+  ) {
+    const isSeededNewer = current.ready && window.jump == null && window.reconcileSeeded?.newer;
+    const messages = this.withDeleted(
+      isSeededNewer ? { ...window, isAfter: true } : window,
+      current,
+    );
+    return messages === window.messages ? window : { ...window, messages };
   },
 
   withDeleted(window: LoadedWindow, current: FluxerChannelMessages): MessageWire[] {

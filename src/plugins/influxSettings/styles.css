@@ -3,9 +3,11 @@
   grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
   gap: var(--spacing-3, 12px);
 }
+
 .influx-plugin-actions {
   gap: var(--spacing-3, 12px);
 }
+
 .influx-badge-warning {
   background: var(--status-warning, #f0b232);
   color: #000;

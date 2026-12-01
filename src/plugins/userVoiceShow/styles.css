@@ -9,6 +9,7 @@
   color: var(--text-tertiary);
   cursor: pointer;
 }
+
 .influx-voice-indicator:hover {
   color: var(--text-primary);
 }

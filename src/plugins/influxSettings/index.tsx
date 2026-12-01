@@ -1,10 +1,9 @@
 import definePlugin from "@api/Plugins";
 import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
-import { findIcon } from "@webpack/common";
 
 import { autoUpdateTimer, scheduleAutoUpdate } from "./autoUpdate";
-import { captureInviteEmbed } from "./components";
+import { captureInviteEmbed, lazyIcon } from "./components";
 import { InfluxTab } from "./InfluxTab";
 import { PluginsTab } from "./PluginsTab";
 import { settings } from "./settings";
@@ -22,8 +21,8 @@ interface SettingsTab {
 }
 
 const TABS = [
-  { type: "influx_home", label: "Influx", icon: "UsersThreeIcon", component: InfluxTab },
-  { type: "influx_plugins", label: "Plugins", icon: "PlugIcon", component: PluginsTab },
+  { type: "influx_home", label: "Influx", icon: lazyIcon("UsersThreeIcon"), component: InfluxTab },
+  { type: "influx_plugins", label: "Plugins", icon: lazyIcon("PlugIcon"), component: PluginsTab },
 ];
 
 export default definePlugin({
@@ -92,7 +91,7 @@ export default definePlugin({
       type,
       label,
       category: CATEGORY,
-      icon: findIcon(icon),
+      icon,
     }));
   },
 

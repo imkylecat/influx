@@ -15,6 +15,7 @@ import {
   React,
 } from "@webpack/common";
 
+import { lazyIcon } from "./components";
 import { settings } from "./settings";
 
 const humanize = (key: string): string =>
@@ -115,6 +116,9 @@ function visibleOptions(plugin: PluginDefinition): Array<[string, OptionDefiniti
     (plugin.settings?.definitions ?? {}) as Record<string, OptionDefinition>,
   ).filter(([, definition]) => !definition.hidden);
 }
+
+const SearchIcon = lazyIcon("MagnifyingGlassIcon");
+const PlugIcon = lazyIcon("PlugIcon");
 
 const row = (name: string) => nativeClasses(`AdvancedSettingsTab.module__${name}___`);
 const badge = (...variants: string[]) =>
@@ -276,7 +280,7 @@ export function PluginsTab() {
             </div>
           ) : (
             <Components.StatusSlate
-              Icon={findIcon(query.trim() ? "MagnifyingGlassIcon" : "PlugIcon")}
+              Icon={query.trim() ? SearchIcon : PlugIcon}
               title="No plugins to show"
               description={
                 query.trim() ? `No plugins match "${query.trim()}".` : activeFilter.empty

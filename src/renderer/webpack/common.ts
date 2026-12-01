@@ -8,7 +8,6 @@ import {
   findByProperties,
   findComponentByCode,
   findComponentByDisplayName,
-  findComponentByName,
   waitFor,
 } from "./finders";
 import type {
@@ -118,7 +117,9 @@ export const Components = lazyComponents({
   NagbarButton: () => findComponentByCode("app.nagbar-button.button.click"),
 });
 
-export const findIcon = lazyByKey<ComponentType<any>>(findComponentByName);
+export const findIcon = lazyByKey<ComponentType<any>>((name) =>
+  findComponentByDisplayName(`displayName="${name}"`, name),
+);
 
 export const Modals = lazy<{
   push(modal: unknown): void;

@@ -1,9 +1,10 @@
 import definePlugin from "@api/Plugins";
 import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
+import { findIcon } from "@webpack/common";
 
 import { autoUpdateTimer, scheduleAutoUpdate } from "./autoUpdate";
-import { captureInviteEmbed, iconOrFallback } from "./components";
+import { captureInviteEmbed } from "./components";
 import { InfluxTab } from "./InfluxTab";
 import { PluginsTab } from "./PluginsTab";
 import { settings } from "./settings";
@@ -92,7 +93,7 @@ export default definePlugin({
       type,
       label,
       category: CATEGORY,
-      icon: iconOrFallback(icon),
+      icon: findIcon(icon),
     }));
   },
 

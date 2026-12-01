@@ -15,7 +15,6 @@ import {
   React,
 } from "@webpack/common";
 
-import { iconOrFallback } from "./components";
 import { settings } from "./settings";
 
 const humanize = (key: string): string =>
@@ -277,7 +276,7 @@ export function PluginsTab() {
             </div>
           ) : (
             <Components.StatusSlate
-              Icon={iconOrFallback(query.trim() ? "MagnifyingGlassIcon" : "PlugIcon")}
+              Icon={findIcon(query.trim() ? "MagnifyingGlassIcon" : "PlugIcon")}
               title="No plugins to show"
               description={
                 query.trim() ? `No plugins match "${query.trim()}".` : activeFilter.empty

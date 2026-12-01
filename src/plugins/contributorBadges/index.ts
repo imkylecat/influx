@@ -36,7 +36,7 @@ export default definePlugin({
       find: "this.profileBadges=Object.freeze(",
       replacement: {
         match:
-          /this\.profileBadges=(Object\.freeze\(\[\.\.\.null!=\(\i=\i\.profile_badges\)\?\i:\[\]\]\))/,
+          /this\.profileBadges=(Object\.freeze\(\[\.\.\.(?:null!=\(\i=\i\.profile_badges\)\?\i:|\i\.profile_badges\?\?)\[\]\]\))/,
         replace: "this.profileBadges=$self.addBadges($1,this.userId)",
       },
     },

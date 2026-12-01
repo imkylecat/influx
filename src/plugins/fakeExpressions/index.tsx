@@ -256,7 +256,7 @@ export default definePlugin({
     {
       find: '"emoji.emoji-picker-popout.expression-picker-popout"',
       replacement: {
-        match: /\(\{channelId:\i,handleSelect:\i,onClose:\i\}\)=>\{/,
+        match: /\(\{channelId:\i,(?:roleIconGuildId:\i,)?handleSelect:\i,onClose:\i\}\)=>\{/,
         replace: "$&$self.useReactionPicker();",
       },
     },
@@ -271,23 +271,25 @@ export default definePlugin({
       find: "Enqueueing message for channel",
       replacement: [
         {
-          match: /(?=if\(!(\i\.\i)\.consumeLocalSendReservation\((\i),(\i)\.nonce\)\))/,
-          replace:
-            "if(!(yield $self.preSend($2,$3))){$1.rejectLocalRateLimitedSend($2,$3.nonce,$3.hasAttachments);return null;}",
+          match:
+            /((?:async )?function \i\(\i,\i\)\{(?:return \i\(function\*\(\)\{)?[^{}]{0,200}?)(?=if\(!(\i\.\i)\.consumeLocalSendReservation\((\i),(\i)\.nonce\)\))/,
+          replace: (_match, prefix, queue, channel, draft) =>
+            `${prefix}if(!(${String(prefix).startsWith("async ") ? "await" : "yield"} $self.preSend(${channel},${draft}))){${queue}.rejectLocalRateLimitedSend(${channel},${draft}.nonce,${draft}.hasAttachments);return null;}`,
         },
         {
           match:
-            /function \i\((\i),\i,(\i),\i,\i,\i\)\{return \i\(function\*\(\)\{[^`]{0,300}?(?=var \i,\i;\i\.debug\(`Editing message )/,
-          replace: "$&if(($2=yield $self.preEdit($1,$2))===!1)return null;",
+            /(?:async )?function \i\((\i),\i,(\i),\i,\i,\i\)\{(?:return \i\(function\*\(\)\{)?(?=(?:var \i,\i;)?\i\.debug\(`Editing message )/,
+          replace: (prefix, channel, draft) =>
+            `${prefix}if((${draft}=${prefix.startsWith("async ") ? "await" : "yield"} $self.preEdit(${channel},${draft}))===!1)return null;`,
         },
       ],
     },
     {
-      find: /\.parse\(\);return \i\.set\(\i,\i\),\i\}/,
+      find: /\.parse\(\);return \i(?:\.set)?\(\i,\i\),\i\}/,
       replacement: {
-        match: /function (\i)\((\{content:\i,context:\i\})\)\{/,
-        replace:
-          "function $1(influxOptions){return $self.transformParseResult(influxParse(influxOptions))}function influxParse($2){",
+        match:
+          /(function(?: \i)?\(\{content:\i,context:\i\}\)\{)([^]{0,500}?\.parse\(\);return \i(?:\.set)?\(\i,\i\),\i)\}/,
+        replace: "$1return $self.transformParseResult((()=>{$2})())}",
       },
     },
     {

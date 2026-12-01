@@ -245,29 +245,34 @@ export default definePlugin({
 
   patches: [
     {
-      find: /handleMessageDeleteBulk\(\i\)\{let \i=\i\.\i\.get\(/,
+      find: /handleMessageDeleteBulk\(\i\)\{(?:this\.forgetHeldMessages\(|let \i=\i\.\i\.get\()/,
       replacement: [
         {
-          match: /handleMessageDelete\((\i)\)\{let (\i)=\i\.\i\.get\(\1\.channelId\);/,
+          match:
+            /handleMessageDelete\((\i)\)\{(?:this\.forgetHeldMessages\(\1\.channelId,\[\1\.id\]\);)?let (\i)=\i\.\i\.get\(\1\.channelId\);/,
           replace: "$&if($self.keepDeleted(this,$2,[$1.id]))return!0;",
         },
         {
-          match: /handleMessageDeleteBulk\((\i)\)\{let (\i)=\i\.\i\.get\(\1\.channelId\);/,
+          match:
+            /handleMessageDeleteBulk\((\i)\)\{(?:this\.forgetHeldMessages\(\1\.channelId,\1\.ids\);)?let (\i)=\i\.\i\.get\(\1\.channelId\);/,
           replace: "$&if($self.keepDeleted(this,$2,$1.ids))return!0;",
         },
         {
           match:
-            /handleMessageUpdate\((\i)\)\{let \i=\1\.message\.id,\i=\1\.message\.channel_id,(\i)=\i\.\i\.get\(\i\);/,
+            /handleMessageUpdate\((\i)\)\{let \i=\1\.message\.id,\i=\1\.message\.channel_id,(?:\i=this\.patchDeferredOlderMessages\([^]{0,420}?,)?(\i)=\i\.\i\.get\(\i\);/,
           replace: "$&$self.recordEdit($2,$1.message);",
         },
       ],
     },
     {
-      find: /handleMessageDeleteBulk\(\i\)\{let \i=\i\.\i\.get\(/,
+      find: /handleMessageDeleteBulk\(\i\)\{(?:this\.forgetHeldMessages\(|let \i=\i\.\i\.get\()/,
       replacement: {
         match:
-          /(\i\.\i\.getOrCreate\((\i)\.channelId\))\.applyLoadedWindow\(\{windowMessages:\2\.messages,/,
-        replace: "$1.applyLoadedWindow({windowMessages:$self.withDeleted($2,$1),",
+          /((\i\.\i\.getOrCreate\((\i)\.channelId\))\.applyLoadedWindow\(\{windowMessages:)\3\.messages,|(handleLoadMessagesSuccess\((\i)\)\{let \i,(\i)=\i\.\i\.getOrCreate\(\5\.channelId\)[^;]{0,350};)(?=\i=null!=\5\.reconcileSeeded)/,
+        replace: (_, legacyPrefix, legacyStore, legacyWindow, prefix, window, store) =>
+          legacyPrefix
+            ? `${legacyPrefix}$self.withDeleted(${legacyWindow},${legacyStore}),`
+            : `${prefix}${window}=$self.restoreLoadedWindow(${window},${store});`,
       },
     },
     {
@@ -374,6 +379,18 @@ export default definePlugin({
       ...(editHistory.get(message.id) ?? []),
       { content: message.content, timestamp: message.editedTimestamp ?? message.timestamp },
     ]);
+  },
+
+  restoreLoadedWindow(
+    window: LoadedWindow & { jump?: unknown; reconcileSeeded?: { newer: boolean } | null },
+    current: FluxerChannelMessages & { ready?: boolean },
+  ) {
+    const isSeededNewer = current.ready && window.jump == null && window.reconcileSeeded?.newer;
+    const messages = this.withDeleted(
+      isSeededNewer ? { ...window, isAfter: true } : window,
+      current,
+    );
+    return messages === window.messages ? window : { ...window, messages };
   },
 
   withDeleted(window: LoadedWindow, current: FluxerChannelMessages): MessageWire[] {

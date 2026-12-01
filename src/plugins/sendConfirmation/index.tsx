@@ -79,9 +79,10 @@ export default definePlugin({
       find: "Enqueueing message for channel",
       replacement: [
         {
-          match: /(?=if\(!(\i\.\i)\.consumeLocalSendReservation\((\i),(\i)\.nonce\)\))/,
-          replace:
-            "if(!(yield $self.authorize($2,$3.nonce))){$1.rejectLocalRateLimitedSend($2,$3.nonce,$3.hasAttachments);return null;}",
+          match:
+            /((?:async )?function \i\((\i),(\i)\)\{[^]{0,400}?)(?=if\(!(\i\.\i)\.consumeLocalSendReservation\(\2,\3\.nonce\)\))/,
+          replace: (_, prefix, channel, draft, queue) =>
+            `${prefix}if(!(${String(prefix).startsWith("async ") ? "await" : "yield"} $self.authorize(${channel},${draft}.nonce))){${queue}.rejectLocalRateLimitedSend(${channel},${draft}.nonce,${draft}.hasAttachments);return null;}`,
         },
         {
           match: /return (\i\.\i)\.reserveLocalSend\((\i),(\i)\)/,

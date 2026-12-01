@@ -31,10 +31,12 @@ function matchesFind(code: string, find: string | RegExp): boolean {
   return typeof find === "string" ? code.includes(find) : canonicalizeMatch(find).test(code);
 }
 
-const evaluateFactory = (code: string, id: ModuleId, plugins: string[]): ModuleFactory =>
-  (0, eval)(
-    `// Influx patched module ${id} (${plugins.join(", ")})\n0,${code}\n//# sourceURL=InfluxPatched/${id}`,
+const evaluateFactory = (code: string, id: ModuleId, plugins: string[]): ModuleFactory => {
+  const expression = /^\d+\s*\(/.test(code) ? `Object.values({${code}})[0]` : code;
+  return (0, eval)(
+    `// Influx patched module ${id} (${plugins.join(", ")})\n0,${expression}\n//# sourceURL=InfluxPatched/${id}`,
   );
+};
 
 interface PatchLogger {
   error(...values: unknown[]): void;

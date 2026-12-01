@@ -9,9 +9,11 @@ export interface PluginDefinition {
   name: string;
   description: string;
   authors: Contributor[];
+  sourceCredits?: { label: string; url: string }[];
   patches?: PatchDefinition[];
   settings?: PluginSettings<any>;
   required?: boolean;
+  action?: { label: string; run: () => void };
   start?(): void;
   stop?(): void;
 }

@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Influx loads again with the current Fluxer version. Before this, no plugins worked.
+- Updated the patch signatures of all plugins for the current Fluxer version.
+
 ## [0.8.0] - 2026-10-28
 
 ### Removed

@@ -287,7 +287,7 @@ export const formatNameForStreamerMode = lazy<(name: string) => string>(() =>
 
 export const parseMessageJumpLink = lazy<
   (url: string) => { scope: string; channelId: string; messageId: string } | null
->(() => findByCode("{scope:", ",messageId:", "length)!==4"));
+>(() => findByCode("{scope:", ",messageId:", "length!==4"));
 
 export const goToMessage = lazy<(channelId: string, messageId: string) => void>(() =>
   findByCode("setPendingJumpDispatch(", "viewContext"),

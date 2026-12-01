@@ -37,9 +37,6 @@ const availabilityModule = compile(
     "e.exports={f,b,y}}",
 );
 
-const asyncRunner =
-  "function ec(generator){return function(){const iterator=generator.apply(this,arguments);return new Promise((resolve,reject)=>{function step(value){let next;try{next=iterator.next(value)}catch(error){reject(error);return}if(next.done)resolve(next.value);else Promise.resolve(next.value).then(step,reject)}step()})}}";
-
 const originalStores = { ...Stores };
 let availability: Record<"f" | "b" | "y", (...values: any[]) => { canUse: boolean }>;
 
@@ -134,11 +131,11 @@ describe("FakeExpressions", () => {
   });
 
   it("prepares messages and edits before Fluxer sends them, and can cancel both", async () => {
-    const factory = compile(`function(module){${asyncRunner}
+    const factory = compile(`function(module){
       const events=[],F={debug(){}};
       const Q={A:{consumeLocalSendReservation:()=>!0,rejectLocalRateLimitedSend:(...values)=>events.push(["recover",...values])}};
-      function send(e,t){return ec(function*(){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;let r={content:t.content,stickers:t.stickers};F.debug(\`Enqueueing message for channel \${e}\`);return r})()}
-      function edit(e,t,a,o,l,u){return ec(function*(){var d,m;F.debug(\`Editing message \${t} in channel \${e}\`);return{content:a}})()}
+      async function send(e,t){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;let r={content:t.content,stickers:t.stickers};F.debug(\`Enqueueing message for channel \${e}\`);return r}
+      async function edit(e,t,a,o,l,u){F.debug(\`Editing message \${t} in channel \${e}\`);return{content:a}}
       module.exports={send,edit,events};
     }`);
     const { send, edit, events } = runPatched(pendingFor(fakeExpressions), factory);
@@ -175,7 +172,7 @@ describe("FakeExpressions", () => {
 
   it("shows fake emoji links as emojis and drops fake sticker links", () => {
     const parseModule = compile(
-      "function(e,t,n){const i={t:e=>e},a={s:class{constructor(e){this.content=e}parse(){return{nodes:this.content.split(/( )/).filter(Boolean).map(e=>{let t=/^\\[.+\\]\\((.+)\\)$/.exec(e);return t||e.startsWith('http')?{type:'Link',url:t?t[1]:e,escaped:!1}:{type:'Text',content:e}})}}}};let r=new Map;function s({content:e,context:t}){let n=`${t}\\0${e}`,o=r.get(n);if(void 0!==o)return o;let l=(0,i.t)(t),u=new a.s(e,l).parse();return r.set(n,u),u}e.exports=s}",
+      "function(e,t,n){const i={t:e=>e},a={s:class{constructor(e){this.content=e}parse(){return{nodes:this.content.split(/( )/).filter(Boolean).map(e=>{let t=/^\\[.+\\]\\((.+)\\)$/.exec(e);return t||e.startsWith('http')?{type:'Link',url:t?t[1]:e,escaped:!1}:{type:'Text',content:e}})}}}};let r=new Map;function d(e,t){r.set(e,t)}const x={Kd:function({content:e,context:t}){let n=`${t}\\0${e}`,o=r.get(n);if(void 0!==o)return o;let l=(0,i.t)(t),u=new a.s(e,l).parse();return d(n,u),u}};e.exports=x.Kd}",
     );
     const parse = runPatched(pendingFor(fakeExpressions), parseModule);
     const nodes = (content: string) => parse({ content, context: 0 }).nodes;

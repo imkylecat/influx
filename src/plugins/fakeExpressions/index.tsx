@@ -256,7 +256,7 @@ export default definePlugin({
     {
       find: '"emoji.emoji-picker-popout.expression-picker-popout"',
       replacement: {
-        match: /\(\{channelId:\i,handleSelect:\i,onClose:\i\}\)=>\{/,
+        match: /\(\{channelId:\i,(?:roleIconGuildId:\i,)?handleSelect:\i,onClose:\i\}\)=>\{/,
         replace: "$&$self.useReactionPicker();",
       },
     },
@@ -273,22 +273,27 @@ export default definePlugin({
         {
           match: /(?=if\(!(\i\.\i)\.consumeLocalSendReservation\((\i),(\i)\.nonce\)\))/,
           replace:
-            "if(!(yield $self.preSend($2,$3))){$1.rejectLocalRateLimitedSend($2,$3.nonce,$3.hasAttachments);return null;}",
+            "if(!(await $self.preSend($2,$3))){$1.rejectLocalRateLimitedSend($2,$3.nonce,$3.hasAttachments);return null;}",
         },
         {
           match:
-            /function \i\((\i),\i,(\i),\i,\i,\i\)\{return \i\(function\*\(\)\{[^`]{0,300}?(?=var \i,\i;\i\.debug\(`Editing message )/,
-          replace: "$&if(($2=yield $self.preEdit($1,$2))===!1)return null;",
+            /async function \i\((\i),\i,(\i),\i,\i,\i\)\{(?=[^`]{0,300}?\i\.debug\(`Editing message )/,
+          replace: "$&if(($2=await $self.preEdit($1,$2))===!1)return null;",
         },
       ],
     },
     {
-      find: /\.parse\(\);return \i\.set\(\i,\i\),\i\}/,
-      replacement: {
-        match: /function (\i)\((\{content:\i,context:\i\})\)\{/,
-        replace:
-          "function $1(influxOptions){return $self.transformParseResult(influxParse(influxOptions))}function influxParse($2){",
-      },
+      find: /\.parse\(\);return \i\(\i,\i\),\i\}/,
+      replacement: [
+        {
+          match: /(\i):function\((\{content:\i,context:\i\})\)\{/,
+          replace: "$1:function(influxOptions){return $self.transformParseResult((function($2){",
+        },
+        {
+          match: /(\.parse\(\);return \i\(\i,\i\),\i)\}/,
+          replace: "$1})(influxOptions))}",
+        },
+      ],
     },
     {
       find: '"channel.message-attachments.stickers-container"',

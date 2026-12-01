@@ -20,8 +20,9 @@ export function onModuleLoaded(listener: ModuleListener): () => void {
 
 function looksLikeWebpackRequire(value: unknown, modules: unknown): value is WebpackRequire {
   if (typeof value !== "function" || modules == null || typeof modules !== "object") return false;
-  const factories = Object.values(modules).slice(0, 10);
-  return factories.length > 0 && factories.every((factory) => typeof factory === "function");
+  return Object.values(modules)
+    .slice(0, 10)
+    .every((factory) => typeof factory === "function");
 }
 
 export function installWebpackHook(pendingPatches: Patch[]): void {

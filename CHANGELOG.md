@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed a crash when opening settings.
+
 ## [0.8.1] - 2026-12-01
 
 ### Fixed

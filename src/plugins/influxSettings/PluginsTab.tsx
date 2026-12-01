@@ -174,16 +174,25 @@ function PluginRow({ plugin, needsReload }: { plugin: PluginDefinition; needsRel
           {plugin.authors.map((author, index) => (
             <React.Fragment key={author.name}>
               {index > 0 && ", "}
-              <button
-                type="button"
-                className={nativeClasses("CallMessage.module__callLink___")}
-                onClick={() => void openUserProfile(...author.ids)}
-              >
-                {author.name}
-              </button>
+              {author.ids.length ? (
+                <button
+                  type="button"
+                  className={nativeClasses("CallMessage.module__callLink___")}
+                  onClick={() => void openUserProfile(...author.ids)}
+                >
+                  {author.name}
+                </button>
+              ) : (
+                author.name
+              )}
             </React.Fragment>
           ))}
         </p>
+        {plugin.sourceCredits?.map(({ label, url }) => (
+          <p key={url} className={row("settingDescription")}>
+            <Components.ExternalLink href={url}>{label}</Components.ExternalLink>
+          </p>
+        ))}
       </div>
       <div className={`influx-plugin-actions ${row("settingAction")}`}>
         {enabled && plugin.action && (

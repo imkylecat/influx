@@ -1,10 +1,17 @@
 import definePlugin from "@api/Plugins";
+import { ForkAuthor } from "@utils/constants";
 import { Components, React, showToast } from "@webpack/common";
 
 export default definePlugin({
   name: "CopyUserMention",
   description: "Adds a user menu action to copy their mention.",
-  authors: [],
+  authors: [ForkAuthor],
+  sourceCredits: [
+    {
+      label: "Inspired by Equicord’s CopyUserMention by Cortex and castdrian",
+      url: "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/copyUserMention",
+    },
+  ],
   patches: [
     {
       find: '"ui.action-menu.user-context-menu.render-advanced-menu-group.copy-user-id-menu-item"',

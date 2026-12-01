@@ -1,4 +1,5 @@
 import definePlugin from "@api/Plugins";
+import { ForkAuthor } from "@utils/constants";
 import { Components, Modals, observer, React, Stores } from "@webpack/common";
 
 const DraftNavigator = observer(function DraftNavigator() {
@@ -69,7 +70,13 @@ const DraftNavigator = observer(function DraftNavigator() {
 export default definePlugin({
   name: "DraftNavigator",
   description: "Find unsent drafts and jump back to their channels.",
-  authors: [],
+  authors: [ForkAuthor],
+  sourceCredits: [
+    {
+      label: "Inspired by Equicord’s DraftNavigator by rot",
+      url: "https://github.com/Equicord/Equicord/tree/main/src/equicordplugins/draftNavigator",
+    },
+  ],
   action: {
     label: "Find drafts",
     run() {

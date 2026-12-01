@@ -1,11 +1,8 @@
 import definePlugin from "@api/Plugins";
 import { definePluginSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
-import { Logger } from "@utils/Logger";
 import { formatNameForStreamerMode, nativeClasses, NicknameLookup, React } from "@webpack/common";
 import type { FluxerMessage, FluxerUser } from "@webpack/fluxer";
-
-const logger = new Logger("ShowMeYourName");
 
 const settings = definePluginSettings({
   format: {
@@ -50,21 +47,19 @@ export default definePlugin({
   ],
 
   renderUsername(author: FluxerUser | undefined, message: FluxerMessage | undefined) {
-    try {
-      if (!author?.username || message?.webhookId != null) return null;
-      if (settings.store.hideWhenSame) {
-        const shown = NicknameLookup()?.(author, undefined, message?.channelId) ?? author.username;
-        if (shown.toLowerCase() === author.username.toLowerCase()) return null;
-      }
-      const text = label(author);
-      return (
-        <span className={nativeClasses("Message.module__messageTimestamp___")}>
-          ({formatNameForStreamerMode()?.(text) ?? text})
-        </span>
-      );
-    } catch (error) {
-      logger.error("Failed to render", error);
-      return null;
+    if (!author?.username || message?.webhookId != null) return null;
+
+    if (settings.store.hideWhenSame) {
+      const shown = NicknameLookup()?.(author, undefined, message?.channelId) ?? author.username;
+      if (shown.toLowerCase() === author.username.toLowerCase()) return null;
     }
+
+    const text = label(author);
+
+    return (
+      <span className={nativeClasses("Message.module__messageTimestamp___")}>
+        ({formatNameForStreamerMode()?.(text) ?? text})
+      </span>
+    );
   },
 });

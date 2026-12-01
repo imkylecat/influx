@@ -54,7 +54,7 @@ describe("UserVoiceShow", () => {
 
   it("adds the indicator to both layouts of a direct message row, and skips groups", () => {
     const row = (suffix: string) =>
-      `!n&&h&&(0,o.jsx)(Sp.o,{className:En.IC,system:null==a?void 0:a.system,"data-flx":"channel.direct-message.dm-list-item.dm-item-user-tag${suffix}"})`;
+      `!n&&h&&(0,o.jsx)(Sp.o,{className:En.IC,system:a?.system,"data-flx":"channel.direct-message.dm-list-item.dm-item-user-tag${suffix}"})`;
     const directMessageModule = compile(
       `function(e,t,n){const o=${jsx},Sp={o:0},En={IC:0};` +
         `e.exports=(a,n,h)=>[${row("")},${row("--2")}]}`,

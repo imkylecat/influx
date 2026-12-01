@@ -255,7 +255,7 @@ export default definePlugin({
       find: '"channel.direct-message.dm-list-item.dm-item-user-tag"',
       replacement: {
         match:
-          /!\i&&\i&&\(0,(\i)\.jsx\)\(\i\.\i,\{className:\i\.\i,system:null==(\i)\?void 0:\2\.system,"data-flx":"channel\.direct-message\.dm-list-item\.dm-item-user-tag(?:--2)?"\}\)/g,
+          /!\i&&\i&&\(0,(\i)\.jsx\)\(\i\.\i,\{className:\i\.\i,system:(\i)\?\.system,"data-flx":"channel\.direct-message\.dm-list-item\.dm-item-user-tag(?:--2)?"\}\)/g,
         replace: "(0,$1.jsx)($self.VoiceChannelIndicator,{userId:$2?.id}),$&",
       },
     },

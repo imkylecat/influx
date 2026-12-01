@@ -33,6 +33,8 @@ let nativePermissions:
   | undefined;
 let edit: ((message: FluxerMessage) => void) | undefined;
 let reply: ((message: FluxerMessage) => void) | undefined;
+let canEdit: ((message: FluxerMessage) => boolean) | undefined;
+let canReply: ((message: FluxerMessage) => boolean) | undefined;
 let deleteMessage:
   | ((message: FluxerMessage, locale: unknown, skipConfirmation: boolean) => void)
   | undefined;
@@ -68,10 +70,11 @@ function onDoubleClick(event: MouseEvent): void {
   const message = targetMessage(event);
   if (!message?.author) return;
   const permissions = nativePermissions?.(message);
-  if (permissions?.canEditMessage && message.author.id === Stores.Users()?.currentUserId) {
-    edit?.(message);
-  } else if (permissions?.canSendMessages && message.author.id !== Stores.Users()?.currentUserId) {
-    reply?.(message);
+  const ownMessage = message.author.id === Stores.Users()?.currentUserId;
+  if (ownMessage && edit && permissions?.canEditMessage && canEdit?.(message)) {
+    edit(message);
+  } else if (!ownMessage && reply && permissions?.canSendMessages && canReply?.(message)) {
+    reply(message);
   } else return;
   event.preventDefault();
 }
@@ -141,6 +144,11 @@ export default definePlugin({
             /(?=function (\i)\(\i,\i\)\{var \i;if\(\i\(\i\)\)return;[^{}]+\{authorId:\i\.author\.id,isOwnMessage:)/,
           replace: "$self.setReply($1);",
         },
+        {
+          match:
+            /(?=function (\i)\(\i\)\{return [^{}]{0,160}\.SENT&&\i\.isUserMessage\(\)[^{}]{0,160}\.isBlocked\(\i\.author\.id\)\}function (\i)\(\i\)\{return [^{}]{0,160}\.SENT&&\i\.isUserMessage\(\)[^{}]{0,160}\.isCurrentUserAuthor\(\)&&!\i\.messageSnapshots\})/,
+          replace: "$self.setEligibility($2,$1);",
+        },
       ],
     },
   ],
@@ -156,6 +164,13 @@ export default definePlugin({
   },
   setReply(replyMessage: NonNullable<typeof reply>) {
     reply = replyMessage;
+  },
+  setEligibility(
+    editEligible: NonNullable<typeof canEdit>,
+    replyEligible: NonNullable<typeof canReply>,
+  ) {
+    canEdit = editEligible;
+    canReply = replyEligible;
   },
   start() {
     document.addEventListener("dblclick", onDoubleClick);

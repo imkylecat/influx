@@ -101,11 +101,11 @@ class FakeChannelMessages {
 
 const storeModule = compile(
   "function(e,t,n){const s={W:null};" +
-    "class M{commitMessages(e){s.W.current=e}notifyChange(){}" +
-    "handleMessageDelete(e){let t=s.W.get(e.channelId);if(!(null==t?void 0:t.has(e.id)))return!1;let n=t;n=n.remove(e.id);return this.commitMessages(n),this.notifyChange(),!0}" +
-    "handleMessageDeleteBulk(e){let t=s.W.get(e.channelId);if(!t)return!1;let n=t.removeIds(e.ids);if(n===t)return!1;return this.commitMessages(n),this.notifyChange(),!0}" +
-    'handleMessageUpdate(e){let t=e.message.id,n=e.message.channel_id,i=s.W.get(n);if(!(null==i?void 0:i.has(t)))return!1;let a=i.update(t,t=>"EDITING"===t.state&&void 0===e.message.state?t.withUpdates(Object.assign({},e.message,{state:"SENT"})):t.withUpdates(e.message));return this.commitMessages(a),this.notifyChange(),!0}' +
-    "handleLoadMessagesSuccess(e){let t=s.W.getOrCreate(e.channelId).applyLoadedWindow({windowMessages:e.messages,isBefore:e.isBefore,isAfter:e.isAfter,jump:e.jump,hasMoreBefore:e.hasMoreBefore,hasMoreAfter:e.hasMoreAfter,cached:e.cached});return this.commitMessages(t),this.notifyChange(),!1}}" +
+    "class M{commitMessages(e){s.W.current=e}notifyChange(){}forgetHeldMessages(e,t){}patchDeferredOlderMessages(e,t){return!1}" +
+    "handleMessageDelete(e){this.forgetHeldMessages(e.channelId,[e.id]);let t=s.W.get(e.channelId);if(!t?.has(e.id))return!1;let n=t;return n=n.remove(e.id),this.commitMessages(n),this.notifyChange(),!0}" +
+    "handleMessageDeleteBulk(e){this.forgetHeldMessages(e.channelId,e.ids);let t=s.W.get(e.channelId);if(!t)return!1;let n=t.removeIds(e.ids);if(n===t)return!1;return this.commitMessages(n),this.notifyChange(),!0}" +
+    'handleMessageUpdate(e){let t=e.message.id,n=e.message.channel_id,r=this.patchDeferredOlderMessages(n,n=>n.id!==t?n:{...n,...e.message}),i=s.W.get(n);if(!i?.has(t))return r;let a=i.update(t,t=>t.isEditing&&void 0===e.message.state?t.withUpdates({...e.message,state:"SENT"}):t.withUpdates(e.message));return this.commitMessages(a),this.notifyChange(),!0}' +
+    "handleLoadMessagesSuccess(e){let t,n=s.W.getOrCreate(e.channelId);t=null!=e.reconcileSeeded&&n.ready&&null==e.jump?n.mergeSeededNewer(e.messages,!0===e.hasMoreAfter):n.applyLoadedWindow({windowMessages:e.messages,isBefore:e.isBefore,isAfter:e.isAfter,jump:e.jump,hasMoreBefore:e.hasMoreBefore,hasMoreAfter:e.hasMoreAfter,cached:e.cached});return this.commitMessages(t),this.notifyChange(),!1}}" +
     "e.exports={store:new M,channels:s}}",
 );
 

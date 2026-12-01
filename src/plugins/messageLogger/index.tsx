@@ -245,29 +245,28 @@ export default definePlugin({
 
   patches: [
     {
-      find: /handleMessageDeleteBulk\(\i\)\{let \i=\i\.\i\.get\(/,
+      find: /handleMessageDeleteBulk\(\i\)\{this\.forgetHeldMessages\(/,
       replacement: [
         {
-          match: /handleMessageDelete\((\i)\)\{let (\i)=\i\.\i\.get\(\1\.channelId\);/,
+          match: /handleMessageDelete\((\i)\)\{[^{}]*?let (\i)=\i\.\i\.get\(\1\.channelId\);/,
           replace: "$&if($self.keepDeleted(this,$2,[$1.id]))return!0;",
         },
         {
-          match: /handleMessageDeleteBulk\((\i)\)\{let (\i)=\i\.\i\.get\(\1\.channelId\);/,
+          match: /handleMessageDeleteBulk\((\i)\)\{[^{}]*?let (\i)=\i\.\i\.get\(\1\.channelId\);/,
           replace: "$&if($self.keepDeleted(this,$2,$1.ids))return!0;",
         },
         {
           match:
-            /handleMessageUpdate\((\i)\)\{let \i=\1\.message\.id,\i=\1\.message\.channel_id,(\i)=\i\.\i\.get\(\i\);/,
-          replace: "$&$self.recordEdit($2,$1.message);",
+            /handleMessageUpdate\((\i)\)\{let \i=\1\.message\.id,(\i)=\1\.message\.channel_id,.{0,400}?,(\i)=\i\.\i\.get\(\2\);/,
+          replace: "$&$self.recordEdit($3,$1.message);",
         },
       ],
     },
     {
-      find: /handleMessageDeleteBulk\(\i\)\{let \i=\i\.\i\.get\(/,
+      find: /handleMessageDeleteBulk\(\i\)\{this\.forgetHeldMessages\(/,
       replacement: {
-        match:
-          /(\i\.\i\.getOrCreate\((\i)\.channelId\))\.applyLoadedWindow\(\{windowMessages:\2\.messages,/,
-        replace: "$1.applyLoadedWindow({windowMessages:$self.withDeleted($2,$1),",
+        match: /:(\i)\.applyLoadedWindow\(\{windowMessages:(\i)\.messages,/,
+        replace: ":$1.applyLoadedWindow({windowMessages:$self.withDeleted($2,$1),",
       },
     },
     {

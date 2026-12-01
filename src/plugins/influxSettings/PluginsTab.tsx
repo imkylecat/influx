@@ -11,7 +11,6 @@ import {
   findIcon,
   Modals,
   nativeClasses,
-  openExternal,
   openUserProfile,
   React,
 } from "@webpack/common";
@@ -191,13 +190,7 @@ function PluginRow({ plugin, needsReload }: { plugin: PluginDefinition; needsRel
         </p>
         {plugin.sourceCredits?.map(({ label, url }) => (
           <p key={url} className={row("settingDescription")}>
-            <button
-              type="button"
-              className={nativeClasses("CallMessage.module__callLink___")}
-              onClick={() => openExternal(url)}
-            >
-              {label}
-            </button>
+            <Components.ExternalLink href={url}>{label}</Components.ExternalLink>
           </p>
         ))}
       </div>

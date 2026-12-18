@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.8.4] - 2026-12-18
 
+### Changed
+
+- Updated dependencies.
+
 ### Fixed
 
 - Updated the patch signatures for the current Fluxer version.

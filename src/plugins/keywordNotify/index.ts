@@ -160,7 +160,7 @@ export default definePlugin({
     {
       find: '"channel.message.article.alt-click"',
       replacement: {
-        match: /(!\i&&)(\i)\.isMentioned\(\)(&&\i\.\i)/,
+        match: /(!\i&&)(\i)\.isMentioned\(\)(&&(?:!\(0,\i\.\i\)\(\i\)&&)?\i\.\i)/,
         replace: "$1($2.isMentioned()||$self.isHighlighted($2))$3",
       },
     },

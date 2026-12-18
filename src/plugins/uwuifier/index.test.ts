@@ -57,7 +57,7 @@ describe("UwUifier", () => {
       'function(e){const M={useCallback:e=>e},aR=()=>!0,aB=(e,t)=>e[t],_=e=>e,aw={ls:e=>e},iT={error(){}};try{}catch(e){iT.error("Failed to execute command",e)}' +
         'function resolve(t,n){if("/me"===t||"/spoiler"===t||"/tts"===t){if(!aR(n,["message"]))return null;let e=aB(n,"message",!1);return null==e?null:"/me"===t?{type:"me",content:e}:"/spoiler"===t?{type:"spoiler",content:e}:{type:"tts",content:e}}return null}' +
         'function submit(I,A,N){if("me"===I.type||"spoiler"===I.type){let e=_(N);if(null!==A){let t=_(I.content);e="me"===I.type?`_${t}_`:`||${t}||`}else e=aw.ls(e);return e}return N}' +
-        "e.exports={resolve,submit,sendMessage:(0,M.useCallback)((i,l,o=[],r,s)=>{var c;return i},[])}}",
+        "const send=(0,M.useCallback)((i,l,o=[],r)=>{var c;return i},[]);e.exports={resolve,submit,sendMessage:send}}",
     );
     const { resolve, submit, sendMessage } = runPatched(pendingFor(uwuifier), textareaModule);
     const command = resolve("/uwuify", { message: "Hello" });

@@ -256,7 +256,8 @@ export default definePlugin({
     {
       find: '"emoji.emoji-picker-popout.expression-picker-popout"',
       replacement: {
-        match: /\(\{channelId:\i,(?:roleIconGuildId:\i,)?handleSelect:\i,onClose:\i\}\)=>\{/,
+        match:
+          /\(\{channelId:\i,(?:roleIconGuildId:\i,)?(?:usageHistory:\i,)?handleSelect:\i,onClose:\i\}\)=>\{/,
         replace: "$&$self.useReactionPicker();",
       },
     },

@@ -36,7 +36,7 @@ describe("BetterFolders", () => {
   it("draws folders itself and adds the sidebar after the server list", () => {
     const listModule = compile(
       `function(e,t,n){const o=${jsx},_6="Folder",jy="Indicators",de={Dt:"list"};` +
-        'e.exports=t=>{return(0,o.jsxs)("nav",{className:de.Dt,"aria-label":"Servers","data-flx":"app.guilds-layout.guild-list.guild-list-scroller-wrapper",children:[' +
+        'e.exports=t=>{return(0,o.jsxs)("nav",{className:de.Dt,inert:t.inert,"aria-label":"Servers","data-jump-section":"communities","data-flx":"app.guilds-layout.guild-list.guild-list-scroller-wrapper",children:[' +
         '(0,o.jsx)(_6,{folder:t.folder,guilds:t.guilds,isSelected:!1,"data-flx":"app.guilds-layout.render-guild-navigation-row.guild-folder-item"}),' +
         '(0,o.jsx)(jy,{label:"New","data-flx":"app.guilds-layout.guild-list.guild-scroll-indicators"})]})}}',
     );

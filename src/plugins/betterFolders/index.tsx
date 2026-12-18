@@ -196,7 +196,7 @@ export default definePlugin({
         },
         {
           match:
-            /\(0,\i\.jsxs\)\("nav",\{className:\i\.\i,"aria-label":[^,]+,"data-flx":"app\.guilds-layout\.guild-list\.guild-list-scroller-wrapper",.{0,3000}?"data-flx":"app\.guilds-layout\.guild-list\.guild-scroll-indicators"\}\)\]\}\)/,
+            /\(0,\i\.jsxs\)\("nav",\{className:\i\.\i,[^{}]*?"data-flx":"app\.guilds-layout\.guild-list\.guild-list-scroller-wrapper",.{0,3000}?"data-flx":"app\.guilds-layout\.guild-list\.guild-scroll-indicators"\}\)\]\}\)/,
           replace: "($self.withSidebar($&))",
         },
       ],

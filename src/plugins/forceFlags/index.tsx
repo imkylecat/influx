@@ -115,8 +115,8 @@ export default definePlugin({
           replace: "$1$self.realFlags.get(this)",
         },
         {
-          match: /flags:this\.flags,mention_flags:/,
-          replace: "flags:$self.realFlags.get(this),mention_flags:",
+          match: /flags:this\.flags,mention_reply_flags:/,
+          replace: "flags:$self.realFlags.get(this),mention_reply_flags:",
         },
       ],
     },

@@ -106,9 +106,9 @@ export default definePlugin({
       },
     },
     {
-      find: /sendMessage:\(0,\i\.useCallback\)\(\(\i,\i,\i=\[\],\i,\i\)=>\{/,
+      find: /\(0,\i\.useCallback\)\(\(\i,\i,\i=\[\],\i\)=>\{/,
       replacement: {
-        match: /sendMessage:\(0,\i\.useCallback\)\(\((\i),\i,\i=\[\],\i,\i\)=>\{/,
+        match: /\(0,\i\.useCallback\)\(\((\i),\i,\i=\[\],\i\)=>\{/,
         replace: "$&$1=$self.onSend($1);",
       },
     },

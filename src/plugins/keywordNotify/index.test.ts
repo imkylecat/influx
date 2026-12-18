@@ -29,8 +29,8 @@ describe("KeywordNotify", () => {
 
   it("highlights keyword hits with Fluxer's mention class", () => {
     const rowModule = compile(
-      "function(e,t,n){const eM={L8:'mentioned'};" +
-        'e.exports=(C,b)=>[!C&&b.isMentioned()&&eM.L8,"channel.message.article.alt-click"]}',
+      "function(e,t,n){const eM={L8:'mentioned'},eG={Z:()=>!1};" +
+        'e.exports=(C,b)=>[!C&&b.isMentioned()&&!(0,eG.Z)(b)&&eM.L8,"channel.message.article.alt-click"]}',
     );
     const classes = runPatched(pendingFor(keywordNotify), rowModule);
     const row = (content: string, author = "2") => ({

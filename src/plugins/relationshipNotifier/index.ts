@@ -249,8 +249,8 @@ export default definePlugin({
       find: '"app.guilds-layout.nagbar-stack"',
       replacement: {
         match:
-          /(\i)\.length>0(&&\(0,\i\.jsx\)\("div",\{className:\i\.\i,"data-flx":"app\.guilds-layout\.nagbar-stack")/,
-        replace: "($1.length>0||$self.hasBanner())$2",
+          /0===(\i)\.length(\?null:\(0,\i\.jsx\)\("div",\{className:\i\.\i,"data-flx":"app\.guilds-layout\.nagbar-stack")/,
+        replace: "(0===$1.length&&!$self.hasBanner())$2",
       },
     },
   ],

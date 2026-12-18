@@ -295,7 +295,7 @@ export default definePlugin({
       find: '"channel.user-message.safe-markdown--2"',
       replacement: {
         match:
-          /!(\i)&&(\(0,(\i)\.jsx\)\((\i\.\i),\{content:\i\((\i),\i\),options:(\i),"data-flx":"channel\.user-message\.safe-markdown--2"\}\))/,
+          /!(\i)&&(\(0,(\i)\.jsx\)\("span",\{className:\i\.\i,"data-flx":"channel\.user-message\.compact-message-text",children:\(0,\i\.jsx\)\((\i\.\i),\{content:\i\((\i),\i\),options:(\i),"data-flx":"channel\.user-message\.safe-markdown--2"\}\)\}\))/,
         replace: "!$1&&(0,$3.jsx)($self.PastEdits,{message:$5,Markdown:$4,options:$6}),!$1&&$2",
       },
     },

@@ -69,7 +69,7 @@ export default definePlugin({
       find: '"voice.voice-connection-status.voice-connection-status-inner.connection-id-row"',
       replacement: {
         match:
-          /\i&&\i&&\(0,(\i)\.jsxs\)\("div",\{className:\i\.\i,"data-flx":"voice\.voice-connection-status\.voice-connection-status-inner\.connection-id-row"/,
+          /\i&&\i&&(?:!\i&&)?\(0,(\i)\.jsxs\)\("div",\{className:\i\.\i,"data-flx":"voice\.voice-connection-status\.voice-connection-status-inner\.connection-id-row"/,
         replace: "(0,$1.jsx)($self.CallTimer,{}),$&",
       },
     },

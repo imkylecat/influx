@@ -10,9 +10,9 @@ describe("CallTimer", () => {
   it("adds the timer under the channel name, above the connection ID", () => {
     const panelModule = compile(
       "function(e,t,n){const o={jsx:(type,props)=>type===Influx.plugins.CallTimer.CallTimer?'timer':props['data-flx'],jsxs:(type,props)=>props},w_={Hd:'info',J3:'source',wt:'id'};" +
-        'e.exports=(j,P)=>(0,o.jsxs)("div",{className:w_.Hd,"data-flx":"voice.voice-connection-status.voice-connection-status-inner.connection-info",children:[' +
+        'e.exports=(j,P,x)=>(0,o.jsxs)("div",{className:w_.Hd,"data-flx":"voice.voice-connection-status.voice-connection-status-inner.connection-info",children:[' +
         '(0,o.jsx)("div",{className:w_.J3,"data-flx":"voice.voice-connection-status.voice-connection-status-inner.channel-source-row"}),' +
-        'j&&P&&(0,o.jsxs)("div",{className:w_.wt,"data-flx":"voice.voice-connection-status.voice-connection-status-inner.connection-id-row",children:[]})]})}',
+        'j&&P&&!x&&(0,o.jsxs)("div",{className:w_.wt,"data-flx":"voice.voice-connection-status.voice-connection-status-inner.connection-id-row",children:[]})]})}',
     );
     const render = runPatched(pendingFor(callTimer), panelModule);
     assert.deepEqual(render(false, "").children, [

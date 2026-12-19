@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-18
+
+### Added
+
+- CopyUserMention plugin: adds Copy mention to the user menu.
+- SplitLargeMessages plugin: sends long messages in several parts instead of blocking them.
+- Optional daily anonymous usage analytics.
+
+### Fixed
+
+- The browser extension now works on fluxer.com.
+
 ## [0.8.4] - 2026-12-18
 
 ### Changed
@@ -298,7 +310,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - ForceOwnerCrown plugin: shows the server owner's crown even in servers that hide it.
 - SilentTyping plugin: stops Fluxer from telling others that you're typing.
 
-[Unreleased]: https://github.com/imkylecat/influx/compare/v0.8.4...HEAD
+[Unreleased]: https://github.com/imkylecat/influx/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/imkylecat/influx/compare/v0.8.4...v0.9.0
 [0.8.4]: https://github.com/imkylecat/influx/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/imkylecat/influx/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/imkylecat/influx/compare/v0.8.1...v0.8.2

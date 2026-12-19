@@ -5,7 +5,12 @@
   "version": "0.8.4",
   "content_scripts": [
     {
-      "matches": ["https://web.fluxer.app/*", "https://web.canary.fluxer.app/*"],
+      "matches": [
+        "https://fluxer.com/*",
+        "https://canary.fluxer.com/*",
+        "https://web.fluxer.app/*",
+        "https://web.canary.fluxer.app/*"
+      ],
       "js": ["renderer.js"],
       "run_at": "document_start",
       "world": "MAIN",
@@ -16,7 +21,12 @@
     "rule_resources": [{ "id": "csp", "enabled": true, "path": "rules.json" }]
   },
   "permissions": ["declarativeNetRequest"],
-  "host_permissions": ["https://web.fluxer.app/*", "https://web.canary.fluxer.app/*"],
+  "host_permissions": [
+    "https://fluxer.com/*",
+    "https://canary.fluxer.com/*",
+    "https://web.fluxer.app/*",
+    "https://web.canary.fluxer.app/*"
+  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "influx@kylerich.dev",

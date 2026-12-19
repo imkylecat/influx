@@ -7,7 +7,12 @@
       "responseHeaders": [{ "header": "content-security-policy", "operation": "remove" }]
     },
     "condition": {
-      "requestDomains": ["web.fluxer.app", "web.canary.fluxer.app"],
+      "requestDomains": [
+        "fluxer.com",
+        "canary.fluxer.com",
+        "web.fluxer.app",
+        "web.canary.fluxer.app"
+      ],
       "resourceTypes": ["main_frame", "xmlhttprequest", "other"]
     }
   }

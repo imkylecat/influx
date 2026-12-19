@@ -4,7 +4,7 @@ import { definePluginSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
 import { idListIncludes } from "@utils/idList";
 import { Logger } from "@utils/Logger";
-import { showNotification, showToast, Stores } from "@webpack/common";
+import { showNotification, Stores } from "@webpack/common";
 import type { FluxerMessage, MessageWire } from "@webpack/fluxer";
 
 const MAXIMUM_BODY_LENGTH = 200;
@@ -135,9 +135,7 @@ function notify(message: MessageWire): void {
     content.length > MAXIMUM_BODY_LENGTH ? `${content.slice(0, MAXIMUM_BODY_LENGTH)}…` : content;
   const url = `/channels/${message.guild_id ?? "@me"}/${message.channel_id}/${message.id}`;
 
-  if (!showNotification({ title: `${name}${where}`, body, url })) {
-    showToast("info", `${name}${where}: ${body}`, { timeout: 10_000 });
-  }
+  showNotification({ title: `${name}${where}`, body, url });
 }
 
 function onMessageCreate(message: MessageWire): void {

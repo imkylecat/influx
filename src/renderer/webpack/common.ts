@@ -222,8 +222,10 @@ const mobxObserver = lazy<<P>(component: FunctionComponent<P>) => FunctionCompon
 
 export function observer<P extends object>(component: FunctionComponent<P>): FunctionComponent<P> {
   let observed: FunctionComponent<P> | undefined;
-  return (props) =>
-    React.createElement((observed ??= mobxObserver()?.(component)) ?? component, props);
+  return (props) => {
+    observed ??= mobxObserver()?.(component);
+    return observed ? React.createElement(observed, props) : null;
+  };
 }
 
 export const observable = lazy<{
@@ -325,21 +327,15 @@ const NativeNotification = lazy<(content: NotificationContent) => Promise<unknow
   findByCode("Electron native notification show failed; refusing browser/Web Push fallback"),
 );
 
-export function showNotification(content: NotificationContent): boolean {
-  const show = NativeNotification();
-  void show?.(content).catch((error) => logger.error("Couldn't show a notification", error));
-  return show !== undefined;
+export function showNotification(content: NotificationContent): void {
+  void NativeNotification()?.(content).catch((error) =>
+    logger.error("Couldn't show a notification", error),
+  );
 }
 
-const externalOpener = lazy<(url: string) => unknown>(() =>
+export const openExternal = lazy<(url: string) => unknown>(() =>
   findByCode("Failed to open external URL via Electron"),
 );
-
-export function openExternal(url: string): void {
-  const open = externalOpener();
-  if (open) void open(url);
-  else window.open(url, "_blank", "noopener");
-}
 
 const Toasts = lazy<{ createToast(toast: object): void }>(() =>
   findByProperties("createToast", "destroyToast"),
@@ -376,12 +372,6 @@ export async function openUserProfile(...userIds: string[]): Promise<void> {
   for (const userId of userIds) if (await openLinkedUserProfile(userId)) return;
 }
 
-const inviteAcceptModalOpener = lazy<(code: string) => void>(() =>
+export const openInvite = lazy<(code: string) => void>(() =>
   findByCode("invite.invite-commands.open-accept-modal"),
 );
-
-export function openInvite(code: string): void {
-  const openAcceptModal = inviteAcceptModalOpener();
-  if (openAcceptModal) openAcceptModal(code);
-  else window.open(`https://fluxer.gg/${code}`, "_blank", "noopener");
-}

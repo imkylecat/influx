@@ -47,18 +47,21 @@ export default definePlugin({
   ],
 
   renderUsername(author: FluxerUser | undefined, message: FluxerMessage | undefined) {
-    if (!author?.username || message?.webhookId != null) return null;
+    const lookupNickname = NicknameLookup();
+    const formatName = formatNameForStreamerMode();
+    if (!author?.username || message?.webhookId != null || !lookupNickname || !formatName)
+      return null;
 
-    if (settings.store.hideWhenSame) {
-      const shown = NicknameLookup()?.(author, undefined, message?.channelId) ?? author.username;
-      if (shown.toLowerCase() === author.username.toLowerCase()) return null;
-    }
-
-    const text = label(author);
+    if (
+      settings.store.hideWhenSame &&
+      lookupNickname(author, undefined, message?.channelId).toLowerCase() ===
+        author.username.toLowerCase()
+    )
+      return null;
 
     return (
       <span className={nativeClasses("Message.module__messageTimestamp___")}>
-        ({formatNameForStreamerMode()?.(text) ?? text})
+        ({formatName(label(author))})
       </span>
     );
   },

@@ -25,9 +25,7 @@ export default definePlugin({
       <Components.MenuItem
         onClick={async () => {
           try {
-            await (copyToClipboard() ?? navigator.clipboard.writeText.bind(navigator.clipboard))(
-              `<@${user.id}>`,
-            );
+            await copyToClipboard()!(`<@${user.id}>`);
             showToast("success", "Mention copied.");
           } catch {
             showToast("error", "Could not copy the mention.");

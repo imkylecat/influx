@@ -9,7 +9,6 @@ import {
   goToMessage,
   MessageRecord,
   nativeClasses,
-  openExternal,
   parseMessageJumpLink,
   React,
   RestClient,
@@ -98,12 +97,10 @@ function jumpTo(link: MessageLink): void {
   const goTo = goToMessage();
   if (goTo && Stores.Channels()?.getChannel(link.channelId)) {
     goTo(link.channelId, link.messageId);
-  } else if (!navigation) {
-    openExternal(link.url);
   } else if (link.scope === "@me") {
-    navigation.navigateToDM(link.channelId, link.messageId, "push");
+    navigation?.navigateToDM(link.channelId, link.messageId, "push");
   } else {
-    navigation.navigateToGuild(link.scope, link.channelId, link.messageId, "push");
+    navigation?.navigateToGuild(link.scope, link.channelId, link.messageId, "push");
   }
 }
 

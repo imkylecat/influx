@@ -56,10 +56,12 @@ export const nagbarFound = (): boolean =>
   [Components.Nagbar, Components.NagbarContent, Components.NagbarButton].every(found);
 
 function Banner({ isMobile }: { isMobile: boolean }) {
+  const formatTime = formatCalendarTime();
+  if (!formatTime) return null;
   const list = getNotices();
   const latest = list[list.length - 1];
   const more = list.length - 1;
-  const message = `${latest.message} (${formatCalendarTime()?.(latest.at) ?? new Date(latest.at).toLocaleString()})${more > 0 ? ` +${more} more` : ""}`;
+  const message = `${latest.message} (${formatTime(latest.at)})${more > 0 ? ` +${more} more` : ""}`;
 
   return (
     <Components.Nagbar

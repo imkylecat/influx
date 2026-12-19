@@ -70,7 +70,7 @@ export function UpdatesSection() {
           Check for updates
         </Components.Button>
         {state.kind === "available" && !canInstallUpdates && (
-          <Components.Button small fitContent onClick={() => openExternal(state.url)}>
+          <Components.Button small fitContent onClick={() => openExternal()?.(state.url)}>
             Get {state.version}
           </Components.Button>
         )}

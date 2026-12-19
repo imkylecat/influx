@@ -20,7 +20,7 @@ export function InfluxTab() {
               <Components.Button
                 small
                 fitContent
-                onClick={() => openInvite(INFLUX_SERVER_INVITE_CODE)}
+                onClick={() => openInvite()?.(INFLUX_SERVER_INVITE_CODE)}
               >
                 Join the Influx server
               </Components.Button>

@@ -101,7 +101,7 @@ function isWanted(removal: Removal): boolean {
 
 function notify(message: string): void {
   if (settings.store.banner) addNotice(message);
-  if (settings.store.popup || !settings.store.banner || !nagbarPatched || !nagbarFound()) {
+  if (settings.store.popup || !settings.store.banner) {
     showToast("info", message, { timeout: 10_000 });
   }
   if (settings.store.desktopNotifications) showNotification({ title: "Influx", body: message });

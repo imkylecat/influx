@@ -19,7 +19,7 @@ function sendDailyStatistics(): void {
   const today = new Date().toISOString().slice(0, 10);
   if (!settings.store.analytics || settings.store.analyticsLastSent === today) return;
   const sent = navigator.sendBeacon(
-    "https://influx.kylerich.dev/v1/analytics",
+    "https://influx.kylerich.dev/v1/ping",
     JSON.stringify({
       influxVersion: INFLUX_VERSION,
       fluxerVersion: Stores.BuildInfo()?.BUILD_VERSION ?? "unknown",

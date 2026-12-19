@@ -7,6 +7,18 @@ export const settings = definePluginSettings({
     default: true,
     hidden: true,
   },
+  analytics: {
+    type: "boolean",
+    description: "Send anonymous usage statistics once a day.",
+    default: true,
+    hidden: true,
+  },
+  analyticsLastSent: {
+    type: "string",
+    description: "The day anonymous usage statistics were last sent.",
+    default: "",
+    hidden: true,
+  },
   pluginFilter: {
     type: "string",
     description: "Which plugins the Plugins tab shows.",

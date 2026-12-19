@@ -1,6 +1,7 @@
 import { INFLUX_SERVER_INVITE_CODE } from "@utils/constants";
 import { Components, openInvite, React } from "@webpack/common";
 
+import { AnalyticsSection } from "./AnalyticsSection";
 import { InviteEmbed } from "./components";
 import { UpdatesSection } from "./UpdatesSection";
 
@@ -9,6 +10,7 @@ export function InfluxTab() {
     <Components.SettingsTabContainer>
       <Components.SettingsTabContent>
         <UpdatesSection />
+        <AnalyticsSection />
         <Components.SettingsSection
           id="influx-community"
           title="Influx community"

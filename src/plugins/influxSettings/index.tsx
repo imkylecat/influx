@@ -2,6 +2,7 @@ import definePlugin from "@api/Plugins";
 import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
 
+import { analyticsTimer, scheduleAnalytics } from "./analytics";
 import { autoUpdateTimer, scheduleAutoUpdate } from "./autoUpdate";
 import { captureInviteEmbed, lazyIcon } from "./components";
 import { InfluxTab } from "./InfluxTab";
@@ -103,11 +104,13 @@ export default definePlugin({
 
   start() {
     if (INFLUX_DESKTOP) scheduleAutoUpdate();
+    scheduleAnalytics();
     enableStyle(STYLE_ID, STYLES);
   },
 
   stop() {
     clearTimeout(autoUpdateTimer);
+    clearTimeout(analyticsTimer);
     disableStyle(STYLE_ID);
   },
 });

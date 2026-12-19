@@ -185,6 +185,9 @@ export const Stores = {
   Stickers: lazy<{ getStickerById(id: string): FluxerSticker | null }>(() =>
     findByProperties("getStickerById", "getGuildStickers"),
   ),
+  BuildInfo: lazy<{ BUILD_VERSION: string }>(() =>
+    findByProperties("BUILD_VERSION", "RELEASE_CHANNEL"),
+  ),
   RuntimeConfig: lazy<{ mediaEndpoint: string }>(() =>
     findByProperties("mediaEndpoint", "gatewayEndpoint"),
   ),

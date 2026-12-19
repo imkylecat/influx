@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parseArgs } from "node:util";
 
 import { createPackage, extractFile } from "@electron/asar";
 
@@ -35,13 +36,31 @@ Usage: influx-installer [options]
 
 const compiled = /\$bunfs|~BUN/i.test(import.meta.url);
 const root = path.dirname(import.meta.dir);
-const options = process.argv.slice(2);
-const pathOption = options.includes("--path") ? options[options.indexOf("--path") + 1] : undefined;
-const mode = options.includes("--uninstall")
+const { values: options } = (() => {
+  try {
+    return parseArgs({
+      options: {
+        canary: { type: "boolean" },
+        stable: { type: "boolean" },
+        path: { type: "string" },
+        uninstall: { type: "boolean" },
+        development: { type: "boolean" },
+        local: { type: "boolean" },
+        help: { type: "boolean", short: "h" },
+      },
+    });
+  } catch (error) {
+    console.error(`${(error as Error).message}
+
+${USAGE}`);
+    exit(1);
+  }
+})();
+const mode = options.uninstall
   ? "uninstall"
-  : options.includes("--development")
+  : options.development
     ? "development"
-    : options.includes("--local")
+    : options.local
       ? "local"
       : "release";
 
@@ -52,14 +71,14 @@ const influxInstallDirectory = path.join(influxDirectory, "dist");
 const influxDevelopmentDirectory = path.join(influxDirectory, "development");
 
 function fluxerResourcesDirectory(): string {
-  if (pathOption) {
-    const resolved = path.resolve(pathOption);
+  if (options.path) {
+    const resolved = path.resolve(options.path);
     return resolved.endsWith(".app") ? path.join(resolved, "Contents", "Resources") : resolved;
   }
   const stable = defaultResourcesDirectory(false);
   const canary = defaultResourcesDirectory(true);
-  if (options.includes("--canary")) return canary;
-  if (options.includes("--stable")) return stable;
+  if (options.canary) return canary;
+  if (options.stable) return stable;
   return !hasFluxer(stable) && hasFluxer(canary) ? canary : stable;
 }
 
@@ -118,7 +137,7 @@ async function installRelease(installDirectory: string): Promise<string> {
 }
 
 async function main(): Promise<void> {
-  if (options.includes("--help") || options.includes("-h")) {
+  if (options.help) {
     console.log(USAGE);
     return;
   }

@@ -16,5 +16,5 @@
       "@webpack/*": ["./src/renderer/webpack/*"]
     }
   },
-  "include": ["src", "scripts/*.ts"]
+  "include": ["src", "scripts/*.ts", "worker/*.ts"]
 }

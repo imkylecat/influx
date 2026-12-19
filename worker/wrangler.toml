@@ -1,0 +1,14 @@
+name = "influx"
+main = "index.ts"
+compatibility_date = "2025-06-01"
+workers_dev = false
+routes = [{ pattern = "influx.kylerich.dev", custom_domain = true }]
+
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "influx"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 4, period = 60 }

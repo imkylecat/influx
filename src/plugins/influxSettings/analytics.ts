@@ -2,7 +2,6 @@ import { Stores } from "@webpack/common";
 
 import { settings } from "./settings";
 
-const ANALYTICS_URL = "https://influx.kylerich.dev/analytics";
 const STARTUP_DELAY_MILLISECONDS = 15_000;
 const CHECK_INTERVAL_MILLISECONDS = 60 * 60 * 1000;
 
@@ -20,7 +19,7 @@ function sendDailyStatistics(): void {
   const today = new Date().toISOString().slice(0, 10);
   if (!settings.store.analytics || settings.store.analyticsLastSent === today) return;
   const sent = navigator.sendBeacon(
-    ANALYTICS_URL,
+    "https://influx.kylerich.dev/v1/analytics",
     JSON.stringify({
       influxVersion: INFLUX_VERSION,
       fluxerVersion: Stores.BuildInfo()?.BUILD_VERSION ?? "unknown",

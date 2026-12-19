@@ -14,7 +14,7 @@ export default new Elysia({ adapter: CloudflareAdapter })
     }),
   )
   .post(
-    "/analytics",
+    "/v1/analytics",
     ({ body, status }) => {
       env.ANALYTICS.writeDataPoint({
         blobs: [body.influxVersion, body.fluxerVersion, body.platform, body.operatingSystem],

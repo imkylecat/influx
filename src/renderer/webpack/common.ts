@@ -141,6 +141,9 @@ export const Stores = {
     getGuild(id: string): FluxerGuild | undefined;
     handleGuildUpdate(guild: object): void;
   }>(() => findByProperties("getGuild", "getGuildRoles", "getOwnedGuilds")),
+  Limits: lazy<{ getMaxMessageLength(): number }>(() =>
+    findByProperties("getMaxMessageLength", "getMaxAttachmentsPerMessage"),
+  ),
   Messages: lazy<FluxerMessagesStore>(() =>
     findByProperties("getMessage", "handleMessageDelete", "handleMessageDeleteBulk"),
   ),

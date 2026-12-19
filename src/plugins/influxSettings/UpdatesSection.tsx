@@ -26,12 +26,6 @@ const CHANNEL_LABEL = INFLUX_DESKTOP
     : "Desktop"
   : "Browser extension";
 
-const AUTO_UPDATE_DESCRIPTION = INFLUX_DESKTOP
-  ? INFLUX_DEVELOPMENT
-    ? "Not available for development builds. Update with git pull && bun run build."
-    : "Download and install new Influx versions when Fluxer starts. They load the next time Fluxer restarts."
-  : "Not available in the browser extension. Browsers only let extensions update through their store.";
-
 function statusText(state: UpdateState): string | null {
   switch (state.kind) {
     case "upToDate":
@@ -117,15 +111,16 @@ export function UpdatesSection() {
       }
       actions={actions}
     >
-      <Components.Switch
-        label="Automatically update"
-        description={AUTO_UPDATE_DESCRIPTION}
-        value={canInstallUpdates && settings.store.autoUpdate}
-        disabled={!canInstallUpdates}
-        onChange={(value: boolean) => {
-          settings.store.autoUpdate = value;
-        }}
-      />
+      {INFLUX_DESKTOP && !INFLUX_DEVELOPMENT && (
+        <Components.Switch
+          label="Automatically update"
+          description="Download and install new Influx versions when Fluxer starts. They load the next time Fluxer restarts."
+          value={settings.store.autoUpdate}
+          onChange={(value: boolean) => {
+            settings.store.autoUpdate = value;
+          }}
+        />
+      )}
       {INFLUX_DESKTOP && state.kind === "installed" && (
         <Components.WarningAlert
           title="Restart required"

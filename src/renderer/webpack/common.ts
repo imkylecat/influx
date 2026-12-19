@@ -125,7 +125,6 @@ export const Modals = lazy<{
   push(modal: unknown): void;
   pop(): void;
   pushWithKey(modal: unknown, key: string): void;
-  popWithKey(key: string): void;
   popAllByType(component: ComponentType<any>): void;
   modal(render: () => JSX.Element): unknown;
 }>(() => findByProperties("push", "pop", "modal", "pushWithKey"));

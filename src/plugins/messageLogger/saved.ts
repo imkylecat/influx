@@ -5,7 +5,7 @@ export interface PastEdit {
   timestamp: Date;
 }
 
-export interface SavedLogs {
+interface SavedLogs {
   deleted: MessageWire[];
   edits: Array<[id: string, edits: readonly PastEdit[]]>;
 }

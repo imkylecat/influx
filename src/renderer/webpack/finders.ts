@@ -30,11 +30,6 @@ export const filters = {
     (...code: Array<string | RegExp>): Filter =>
     (value) =>
       typeof value === "function" && sourceMatches(Function.prototype.toString.call(value), code),
-
-  byDisplayName:
-    (name: string): Filter =>
-    (value) =>
-      value?.displayName === name,
 };
 
 function* exportCandidates(module: WebpackModule): Generator<any> {
@@ -73,7 +68,6 @@ export function find(filter: Filter): any {
 export const findByProperties = (...properties: string[]) =>
   find(filters.byProperties(...properties));
 export const findByCode = (...code: Array<string | RegExp>) => find(filters.byCode(...code));
-export const findComponentByName = (name: string) => find(filters.byDisplayName(name));
 
 export function waitFor(filter: Filter, callback: (value: any) => void): void {
   const existing = find(filter);

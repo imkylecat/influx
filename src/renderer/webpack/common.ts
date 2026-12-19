@@ -287,6 +287,14 @@ export const formatDuration = lazy<(seconds: number) => string>(() =>
   findByCode('="en-US"', "Number.isFinite(", "/3600)"),
 );
 
+export const formatCalendarTime = lazy<(timestamp: number | Date) => string>(() =>
+  findByCode("`Yesterday at "),
+);
+
+export const copyToClipboard = lazy<(text: string) => Promise<void>>(() =>
+  findByCode("Falling back to temporary textarea copy"),
+);
+
 export const formatNameForStreamerMode = lazy<(name: string) => string>(() =>
   findByCode("shouldTruncateUsernames?"),
 );

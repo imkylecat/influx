@@ -1,6 +1,6 @@
 import definePlugin from "@api/Plugins";
 import { Contributor } from "@utils/constants";
-import { Components, React, showToast } from "@webpack/common";
+import { Components, copyToClipboard, React, showToast } from "@webpack/common";
 
 export default definePlugin({
   name: "CopyUserMention",
@@ -25,7 +25,9 @@ export default definePlugin({
       <Components.MenuItem
         onClick={async () => {
           try {
-            await navigator.clipboard.writeText(`<@${user.id}>`);
+            await (copyToClipboard() ?? navigator.clipboard.writeText.bind(navigator.clipboard))(
+              `<@${user.id}>`,
+            );
             showToast("success", "Mention copied.");
           } catch {
             showToast("error", "Could not copy the mention.");

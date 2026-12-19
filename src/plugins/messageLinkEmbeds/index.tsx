@@ -9,6 +9,7 @@ import {
   goToMessage,
   MessageRecord,
   nativeClasses,
+  openExternal,
   parseMessageJumpLink,
   React,
   RestClient,
@@ -98,7 +99,7 @@ function jumpTo(link: MessageLink): void {
   if (goTo && Stores.Channels()?.getChannel(link.channelId)) {
     goTo(link.channelId, link.messageId);
   } else if (!navigation) {
-    window.open(link.url, "_blank", "noopener");
+    openExternal(link.url);
   } else if (link.scope === "@me") {
     navigation.navigateToDM(link.channelId, link.messageId, "push");
   } else {

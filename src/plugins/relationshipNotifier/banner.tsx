@@ -1,5 +1,5 @@
 import { getPluginData, saveSettings } from "@api/Settings";
-import { Components, found, observable, React } from "@webpack/common";
+import { Components, formatCalendarTime, found, observable, React } from "@webpack/common";
 import type { ReactNode } from "react";
 
 const MAXIMUM_NOTICES = 50;
@@ -52,14 +52,6 @@ export function hasNotices(): boolean {
   return getNotices().length > 0;
 }
 
-function formatTime(at: number): string {
-  const date = new Date(at);
-  const time = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return date.toDateString() === new Date().toDateString()
-    ? time
-    : `${date.toLocaleDateString()} ${time}`;
-}
-
 export const nagbarFound = (): boolean =>
   [Components.Nagbar, Components.NagbarContent, Components.NagbarButton].every(found);
 
@@ -67,7 +59,7 @@ function Banner({ isMobile }: { isMobile: boolean }) {
   const list = getNotices();
   const latest = list[list.length - 1];
   const more = list.length - 1;
-  const message = `${latest.message} (${formatTime(latest.at)})${more > 0 ? ` +${more} more` : ""}`;
+  const message = `${latest.message} (${formatCalendarTime()?.(latest.at) ?? new Date(latest.at).toLocaleString()})${more > 0 ? ` +${more} more` : ""}`;
 
   return (
     <Components.Nagbar

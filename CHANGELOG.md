@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-21
+
+### Fixed
+
+- Updated the patch signatures for the current Fluxer version.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added
@@ -310,7 +316,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - ForceOwnerCrown plugin: shows the server owner's crown even in servers that hide it.
 - SilentTyping plugin: stops Fluxer from telling others that you're typing.
 
-[Unreleased]: https://github.com/imkylecat/influx/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/imkylecat/influx/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/imkylecat/influx/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/imkylecat/influx/compare/v0.8.4...v0.9.0
 [0.8.4]: https://github.com/imkylecat/influx/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/imkylecat/influx/compare/v0.8.2...v0.8.3

@@ -108,6 +108,7 @@ export const Components = lazyComponents({
   ModalFooter: () => findComponentByDisplayName(MODAL_MODULE, "ModalFooter"),
   Message: () => findComponentByCode("channel.message.message-view-context-provider"),
   AvatarStack: () => findComponentByCode("ui.avatars.avatar-stack.avatar"),
+  ChannelIcon: () => findComponentByCode("channel.channel-icon.icon"),
   Scroller: () => findComponentByCode("ui.scroller.scroller-children"),
   ErrorBoundary: () => findComponentByCode("An error was thrown."),
   SettingsSearch: () => findComponentByCode("app.settings-search.container"),
@@ -266,10 +267,6 @@ export const NicknameLookup = lazy<
 export const fetchUserProfile = lazy<(userId: string, guildId?: string) => Promise<FluxerProfile>>(
   () => findByCode("in-flight profile request for user"),
 );
-
-export const channelIcon = lazy<
-  (channel: FluxerChannel, props?: object, options?: { locked?: boolean }) => JSX.Element
->(() => findByCode("channel.channel-utils.get-icon.locked-voice-channel-icon"));
 
 type ExpressionAvailability<T> = (
   translations: { _(message: object, values?: object): string },

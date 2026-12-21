@@ -155,8 +155,8 @@ describe("BetterFolders", () => {
 
   it("closes every folder when the home button is clicked", () => {
     const buttonModule = compile(
-      `function(e,t,n){const o=${jsx},tD={pX:e=>e},s={B:{ME:"/channels/@me"}},S=0,r=0;` +
-        'e.exports=()=>(0,o.jsxs)("button",{type:"button",onClick:()=>{let e=s.B.ME;tD.pX(e)},onContextMenu:S,ref:r,"data-flx":"app.sidebar-nav.fluxer-button.fluxer-button.select",children:[]})}',
+      `function(e,t,n){const o=${jsx},tD={pX:e=>e},j=()=>"/channels/@me",aU={xm:()=>({})},S=0,r=0;` +
+        'e.exports=()=>(0,o.jsxs)("button",{type:"button",onClick:()=>{tD.pX(j())},...(0,aU.xm)(j()),onContextMenu:S,ref:r,"data-flx":"app.sidebar-nav.fluxer-button.fluxer-button.select",children:[]})}',
     );
     const folders = betterFolders.watch(openFolders(1, 2));
     const button = runPatched(pendingFor(betterFolders), buttonModule)();

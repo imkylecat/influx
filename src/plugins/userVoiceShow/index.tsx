@@ -3,7 +3,6 @@ import { definePluginSettings, useSettings } from "@api/Settings";
 import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
 import {
-  channelIcon,
   Components,
   findIcon,
   nativeClasses,
@@ -97,7 +96,7 @@ function VoiceChannelTooltip({ channel, icon }: { channel: FluxerChannel; icon: 
         In voice chat
       </span>
       <div className={nativeClasses("GuildsLayout.module__guildTooltipHeader___")}>
-        {!channel.isPrivate() && channelIcon()?.(channel, { size: "1rem" })}
+        {!channel.isPrivate() && <Components.ChannelIcon channel={channel} size="1rem" />}
         <span className={nativeClasses("GuildsLayout.module__guildTooltipName___")}>
           {channel.isPrivate() ? directMessageName(channel) : channel.name}
         </span>
@@ -185,12 +184,11 @@ function VoiceChannelIndicator({
   const SpeakerIcon = findIcon("SpeakerHighIcon");
   const StateIcon = findIcon(isDeaf ? "SpeakerSlashIcon" : "MicrophoneSlashIcon");
   const Icon = isDeaf || isMuted ? StateIcon : SpeakerIcon;
-  const getLockedIcon = channelIcon();
-  if (!Icon || !SpeakerIcon || !getLockedIcon) return null;
+  if (!Icon || !SpeakerIcon) return null;
 
   const speaker = (size: string) =>
     isLocked ? (
-      getLockedIcon(channel, { size }, { locked: true })
+      <Components.ChannelIcon channel={channel} size={size} state={{ noConnect: true }} />
     ) : (
       <SpeakerIcon size={size} weight="fill" />
     );

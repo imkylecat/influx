@@ -230,7 +230,7 @@ export default definePlugin({
       find: '"app.sidebar-nav.fluxer-button.fluxer-button.select"',
       replacement: {
         match:
-          /(?<=onClick:\(\)=>\{)(?=[^{}]{0,200}\},onContextMenu:\i,ref:\i,"data-flx":"app\.sidebar-nav\.fluxer-button\.fluxer-button\.select")/,
+          /(?<=onClick:\(\)=>\{)(?=[^{}]{0,200}\},[^{}]{0,100}?onContextMenu:\i,ref:\i,"data-flx":"app\.sidebar-nav\.fluxer-button\.fluxer-button\.select")/,
         replace: "$self.onHomeClick();",
       },
     },

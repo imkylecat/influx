@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 
 import { Logger } from "../utils/Logger";
-import { moduleCache, onModuleLoaded, webpackRequire } from "./patchWebpack";
+import { moduleCache, moduleChanges, onModuleLoaded, webpackRequire } from "./patchWebpack";
 import type { ModuleId, WebpackModule } from "./types";
 
 type Filter = (value: any) => boolean;
@@ -141,17 +141,29 @@ export function findComponentByCode(
 }
 
 const factorySources = new Map<ModuleId, string>();
+const classNames = new Map<string, string>();
+let factoriesReadAt = -1;
+
+function readFactories(): void {
+  if (!webpackRequire || factoriesReadAt === moduleChanges) return;
+  factoriesReadAt = moduleChanges;
+  for (const [id, factory] of Object.entries(webpackRequire.m)) {
+    if (factorySources.has(id)) continue;
+    const source = factory.toString();
+    factorySources.set(id, source);
+    if (!source.includes(".module__")) continue;
+    for (const [, className, prefix] of source.matchAll(/"((\w+\.module__\w+?___)[^"]+)"/g)) {
+      if (!classNames.has(prefix)) classNames.set(prefix, className);
+    }
+  }
+}
 
 export function search(...code: Array<string | RegExp>): ModuleId[] {
-  if (!webpackRequire) return [];
-  return Object.entries(webpackRequire.m)
-    .filter(([id, factory]) => {
-      let source = factorySources.get(id);
-      if (source === undefined) {
-        source = factory.toString();
-        factorySources.set(id, source);
-      }
-      return sourceMatches(source, code);
-    })
-    .map(([id]) => id);
+  readFactories();
+  return [...factorySources].filter(([, source]) => sourceMatches(source, code)).map(([id]) => id);
+}
+
+export function findClassName(prefix: string): string | undefined {
+  if (!classNames.has(prefix)) readFactories();
+  return classNames.get(prefix);
 }

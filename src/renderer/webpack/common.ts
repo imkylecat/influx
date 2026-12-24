@@ -6,6 +6,7 @@ import {
   find,
   findByCode,
   findByProperties,
+  findClassName,
   findComponentByCode,
   findComponentByDisplayName,
   waitFor,
@@ -259,16 +260,6 @@ export const observable = lazy<{
 export const reaction = lazy<
   <T>(expression: () => T, effect: (value: T, previous: T) => void) => () => void
 >(() => findByCode('"Reaction"', "fireImmediately"));
-
-const findClassName = lazyByKey<string>((prefix) => {
-  const matches = (value: unknown): value is string =>
-    typeof value === "string" && value.startsWith(prefix);
-  const module = find(
-    (value) =>
-      typeof value === "object" && !Array.isArray(value) && Object.values(value).some(matches),
-  );
-  return module && Object.values(module).find(matches);
-});
 
 export const nativeClasses = (...prefixes: string[]): string =>
   prefixes.map(findClassName).filter(Boolean).join(" ");

@@ -32,6 +32,24 @@ function matchesFind(code: string, find: string | RegExp): boolean {
   return typeof find === "string" ? code.includes(find) : canonicalizeMatch(find).test(code);
 }
 
+const textChecks = new WeakMap<Patch[], RegExp>();
+
+// Checking every text find at once is much faster than one at a time, and most modules match none.
+function matchesAnyText(code: string, pending: Patch[]): boolean {
+  let check = textChecks.get(pending);
+  if (!check) {
+    check = new RegExp(
+      pending
+        .map(({ find }) => find)
+        .filter((find) => typeof find === "string")
+        .map((find) => find.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`))
+        .join("|"),
+    );
+    textChecks.set(pending, check);
+  }
+  return check.test(code);
+}
+
 interface PatchLogger {
   error(...values: unknown[]): void;
 }
@@ -48,9 +66,11 @@ export function patchFactory(
   let code = Function.prototype.toString.call(factory);
   let compiled: ModuleFactory | undefined;
   const appliedBy: string[] = [];
+  const hasText = matchesAnyText(code, pending);
 
   for (let index = 0; index < pending.length; index++) {
     const patch = pending[index];
+    if (!hasText && !compiled && typeof patch.find === "string") continue;
     if (!matchesFind(code, patch.find)) continue;
 
     let candidate = code;

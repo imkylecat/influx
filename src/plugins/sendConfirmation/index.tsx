@@ -63,7 +63,7 @@ function Confirmation({
 }) {
   React.useEffect(() => () => finish(false), [finish]);
   const channel = Stores.Channels()?.getChannel(channelId);
-  const name = channel && (channelDisplayName()?.(channel) ?? channel.name);
+  const name = channel && channelDisplayName()?.(channel);
   const destination = name ? `${channel.isPrivate() ? "" : "#"}${name}` : `channel ${channelId}`;
   return (
     <Components.ConfirmModal

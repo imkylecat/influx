@@ -179,17 +179,13 @@ export default definePlugin({
 
   renderMenuItem(user: { id: string }, onClose: () => void) {
     const NoteIcon = findIcon("NotePencilIcon");
-    if (!Stores.Users()?.currentUserId) return null;
+    const accountId = Stores.Users()?.currentUserId;
+    const modals = Modals();
+    if (!accountId || !modals) return null;
     return (
       <Components.MenuItem
         icon={NoteIcon && <NoteIcon size="1rem" weight="fill" />}
         onClick={() => {
-          const accountId = Stores.Users()?.currentUserId;
-          const modals = Modals();
-          if (!accountId || !modals) {
-            showToast("error", "Couldn't open local notes. Try updating Influx.");
-            return;
-          }
           onClose();
           modals.push(modals.modal(() => <NoteModal accountId={accountId} userId={user.id} />));
         }}

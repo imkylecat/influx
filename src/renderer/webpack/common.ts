@@ -390,12 +390,7 @@ export function showToast(
   message: string,
   options: { timeout?: number; onClick?: () => void } = {},
 ): void {
-  const toasts = Toasts();
-  if (!toasts) {
-    logger.warn(`Couldn't find Fluxer's toasts: ${message}`);
-    return;
-  }
-  toasts.createToast({
+  Toasts()?.createToast({
     type,
     children: message,
     timeout: options.timeout ?? 5000,
@@ -403,19 +398,10 @@ export function showToast(
   });
 }
 
-const linkedUserProfileOpener = lazy<(userId: string) => Promise<boolean>>(() =>
+const openLinkedUserProfile = lazy<(userId: string) => Promise<boolean>>(() =>
   findByCode("Skipping linked profile open before fetch"),
 );
 
 export async function openUserProfile(...userIds: string[]): Promise<void> {
-  const openLinkedUserProfile = linkedUserProfileOpener();
-  if (!openLinkedUserProfile) {
-    logger.error("Couldn't find Fluxer's openLinkedUserProfile");
-    return;
-  }
-  for (const userId of userIds) if (await openLinkedUserProfile(userId)) return;
+  for (const userId of userIds) if (await openLinkedUserProfile()?.(userId)) return;
 }
-
-export const openInvite = lazy<(code: string) => void>(() =>
-  findByCode("invite.invite-commands.open-accept-modal"),
-);

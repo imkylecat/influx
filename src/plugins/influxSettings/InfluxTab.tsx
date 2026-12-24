@@ -1,5 +1,5 @@
 import { INFLUX_SERVER_INVITE_CODE } from "@utils/constants";
-import { Components, openInvite, React } from "@webpack/common";
+import { Components, React } from "@webpack/common";
 
 import { AnalyticsSection } from "./AnalyticsSection";
 import { InviteEmbed } from "./components";
@@ -15,17 +15,6 @@ export function InfluxTab() {
           id="influx-community"
           title="Influx community"
           description="Join the Influx server on Fluxer to get help, suggest plugins, and follow development."
-          actions={
-            !InviteEmbed && (
-              <Components.Button
-                small
-                fitContent
-                onClick={() => openInvite()?.(INFLUX_SERVER_INVITE_CODE)}
-              >
-                Join the Influx server
-              </Components.Button>
-            )
-          }
         >
           {InviteEmbed && <InviteEmbed code={INFLUX_SERVER_INVITE_CODE} />}
         </Components.SettingsSection>

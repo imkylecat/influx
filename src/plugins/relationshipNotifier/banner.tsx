@@ -2,7 +2,6 @@ import { getPluginData, saveSettings } from "@api/Settings";
 import {
   Components,
   formatCalendarTime,
-  found,
   observable,
   React,
   withErrorBoundary,
@@ -28,8 +27,7 @@ function getNotices(): Notice[] {
   const initial = Array.isArray(saved)
     ? saved.filter((notice) => typeof notice?.message === "string")
     : [];
-  notices = observable()?.array(initial, { deep: false }) ?? initial;
-  return notices;
+  return (notices = observable()!.array(initial, { deep: false }));
 }
 
 function persist(): void {
@@ -57,9 +55,6 @@ function dismissAll(): void {
 export function hasNotices(): boolean {
   return getNotices().length > 0;
 }
-
-export const nagbarFound = (): boolean =>
-  [Components.Nagbar, Components.NagbarContent, Components.NagbarButton].every(found);
 
 const Banner = withErrorBoundary(
   "RelationshipNotifier",
@@ -106,7 +101,7 @@ const Banner = withErrorBoundary(
 );
 
 export function withBanner<T extends NagbarItem>(items: T[], isMobile: boolean): T[] {
-  if (!nagbarFound() || !hasNotices()) return items;
+  if (!hasNotices()) return items;
   return [
     { influxBanner: <Banner key="influx-relationship-notifier" isMobile={isMobile} /> } as T,
     ...items,

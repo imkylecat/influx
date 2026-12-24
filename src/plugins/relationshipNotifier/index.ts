@@ -5,7 +5,7 @@ import { Contributor } from "@utils/constants";
 import { showNotification, showToast, Stores } from "@webpack/common";
 import type { ChannelWire, GuildWire, ReadyPayload, RelationshipWire } from "@webpack/fluxer";
 
-import { addNotice, hasNotices, nagbarFound, withBanner } from "./banner";
+import { addNotice, hasNotices, withBanner } from "./banner";
 import {
   describeRemoval,
   diffSnapshots,
@@ -78,7 +78,6 @@ function consumeSelfAction(id: string): boolean {
 let accountId: string | null = null;
 let snapshot: Snapshot | null = null;
 let stopListening: (() => void) | undefined;
-let nagbarPatched = false;
 
 function savedSnapshots(): Record<string, Snapshot> {
   const data = getPluginData("RelationshipNotifier");
@@ -234,15 +233,9 @@ export default definePlugin({
       find: '"app.app-layout.nagbar-container.container"',
       replacement: {
         match:
-          /(\(\{nagbars:(\i)\}\)=>\{let (\i)=\i\.\i,[^;]*;return )0===\2\.length\?null:(\(0,\i\.jsx\)\("div",\{className:\i\.\i,"data-flx":"app\.app-layout\.nagbar-container\.container",children:)\2\.map\((\i)=>\{/,
-        replace: (_, head, list, mobile, container, item) => {
-          nagbarPatched = true;
-          return (
-            `${head}0===${list}.length&&!$self.hasBanner()?null:${container}` +
-            `$self.withBanner(${list},${mobile}.enabled)` +
-            `.map(${item}=>{if(${item}.influxBanner)return ${item}.influxBanner;`
-          );
-        },
+          /(\(\{nagbars:(\i)\}\)=>\{let (\i)=\i\.\i,[^;]*;return 0===)\2\.length\?null:(\(0,\i\.jsx\)\("div",\{className:\i\.\i,"data-flx":"app\.app-layout\.nagbar-container\.container",children:)\2\.map\((\i)=>\{/,
+        replace:
+          "$1$2.length&&!$self.hasBanner()?null:$4$self.withBanner($2,$3.enabled).map($5=>{if($5.influxBanner)return $5.influxBanner;",
       },
     },
     {
@@ -256,7 +249,7 @@ export default definePlugin({
   ],
 
   hasBanner(): boolean {
-    return settings.store.banner && nagbarPatched && nagbarFound() && hasNotices();
+    return settings.store.banner && hasNotices();
   },
 
   withBanner,

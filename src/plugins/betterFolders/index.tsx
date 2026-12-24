@@ -9,6 +9,7 @@ import {
   Stores,
   withErrorBoundary,
 } from "@webpack/common";
+import { filters, waitFor } from "@webpack/finders";
 import type { ComponentType } from "react";
 
 import STYLES from "./styles.css" with { type: "text" };
@@ -140,33 +141,35 @@ export function onNavigate(navigationGuildId: string | null | undefined): void {
 const FolderSidebar = withErrorBoundary(
   "BetterFolders",
   function FolderSidebar({ folders }: { folders: OpenFolder[] }) {
-    const { showFolderIcon, sidebarAnimation } = settings.store;
-    const folderIcon =
-      showFolderIcon === "always" || (showFolderIcon === "moreThanOne" && folders.length > 1);
-    const content = (
-      <div className={nativeClasses("GuildsLayout.module__guildListContent___")}>
-        {folders.map(({ FolderItem, props }) => (
-          <div
-            key={`${props.folder.id}`}
-            className={nativeClasses("GuildsLayout.module__guildListItemSlot___")}
-          >
-            <FolderItem {...props} registerScrollTarget={null} influxFolderIcon={folderIcon} />
-          </div>
-        ))}
-      </div>
-    );
+    const { showFolderIcon } = settings.store;
     return (
       <nav
         className={`influx-folder-sidebar ${nativeClasses("GuildsLayout.module__guildListScrollerWrapper___")}`}
         aria-label="Open folders"
         data-open={folders.length > 0}
-        data-animate={sidebarAnimation}
+        data-animate={settings.store.sidebarAnimation}
       >
         <Components.Scroller
           className={nativeClasses("GuildsLayout.module__guildListScrollContainer___")}
           showTrack={false}
         >
-          {content}
+          <div className={nativeClasses("GuildsLayout.module__guildListContent___")}>
+            {folders.map(({ FolderItem, props }) => (
+              <div
+                key={`${props.folder.id}`}
+                className={nativeClasses("GuildsLayout.module__guildListItemSlot___")}
+              >
+                <FolderItem
+                  {...props}
+                  registerScrollTarget={null}
+                  influxFolderIcon={
+                    showFolderIcon === "always" ||
+                    (showFolderIcon === "moreThanOne" && folders.length > 1)
+                  }
+                />
+              </div>
+            ))}
+          </div>
         </Components.Scroller>
       </nav>
     );
@@ -183,13 +186,6 @@ export default definePlugin({
   styles: STYLES,
 
   patches: [
-    {
-      find: '"GuildFolderExpanded",["expandedFolderIds"]',
-      replacement: {
-        match: /\(this,(?="GuildFolderExpanded",)/,
-        replace: "($self.watch(this),",
-      },
-    },
     {
       find: '"app.guilds-layout.render-guild-navigation-row.guild-folder-item"',
       replacement: [
@@ -240,7 +236,7 @@ export default definePlugin({
     },
   ],
 
-  watch(folders: ExpandedFolders): ExpandedFolders {
+  watch(folders: ExpandedFolders): void {
     expandedFolders = folders;
     stopWatching.push(
       reaction()?.(() => [...folders.expandedFolderIds], onFoldersChange),
@@ -252,7 +248,6 @@ export default definePlugin({
         },
       ),
     );
-    return folders;
   },
 
   onHomeClick() {
@@ -260,8 +255,8 @@ export default definePlugin({
   },
 
   renderFolder(FolderItem: ComponentType<FolderProps>, props: FolderProps) {
-    const open = expandedFolders?.expandedFolderIds.includes(props.folder.id ?? NO_FOLDER);
-    if (open && usesSidebar()) openFolders.push({ FolderItem, props });
+    if (expandedFolders?.expandedFolderIds.includes(props.folder.id ?? NO_FOLDER) && usesSidebar())
+      openFolders.push({ FolderItem, props });
     return <FolderItem {...props} />;
   },
 
@@ -285,6 +280,12 @@ export default definePlugin({
       folderIcon: true,
       guilds: expanded && !moved,
     };
+  },
+
+  start() {
+    waitFor(filters.byProperties("expandedFolderIds", "toggleExpanded"), (folders) =>
+      this.watch(folders),
+    );
   },
 
   stop() {

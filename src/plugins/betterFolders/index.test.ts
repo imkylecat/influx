@@ -2,6 +2,7 @@ import { beforeEach, describe, it, spyOn } from "bun:test";
 import assert from "node:assert/strict";
 
 import { Stores } from "@webpack/common";
+import { moduleCache } from "@webpack/patchWebpack";
 
 import betterFolders, { onFoldersChange, onNavigate } from ".";
 import { compile, pendingFor, resetPatching, runPatched } from "../../renderer/patcher/testing";
@@ -34,12 +35,6 @@ describe("BetterFolders", () => {
   const jsx = "{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})}";
 
   it("draws folders itself and adds the sidebar after the server list", () => {
-    const listModule = compile(
-      `function(e,t,n){const o=${jsx},_6="Folder",jy="Indicators",de={Dt:"list"};` +
-        'e.exports=t=>{return(0,o.jsxs)("nav",{className:de.Dt,inert:t.inert,"aria-label":"Servers","data-jump-section":"communities","data-flx":"app.guilds-layout.guild-list.guild-list-scroller-wrapper",children:[' +
-        '(0,o.jsx)(_6,{folder:t.folder,guilds:t.guilds,isSelected:!1,"data-flx":"app.guilds-layout.render-guild-navigation-row.guild-folder-item"}),' +
-        '(0,o.jsx)(jy,{label:"New","data-flx":"app.guilds-layout.guild-list.guild-scroll-indicators"})]})}}',
-    );
     const drawn: unknown[][] = [];
     const renderFolder = spyOn(betterFolders, "renderFolder").mockImplementation(
       (...values: unknown[]) => (drawn.push(values), "folder" as any),
@@ -48,8 +43,15 @@ describe("BetterFolders", () => {
       (serverList) => ({ serverList }) as any,
     );
     try {
-      const render = runPatched(pendingFor(betterFolders), listModule);
-      const { serverList } = render({ folder: { id: 1 }, guilds: ["200"] });
+      const { serverList } = runPatched(
+        pendingFor(betterFolders),
+        compile(
+          `function(e,t,n){const o=${jsx},_6="Folder",jy="Indicators",de={Dt:"list"};` +
+            'e.exports=t=>{return(0,o.jsxs)("nav",{className:de.Dt,inert:t.inert,"aria-label":"Servers","data-jump-section":"communities","data-flx":"app.guilds-layout.guild-list.guild-list-scroller-wrapper",children:[' +
+            '(0,o.jsx)(_6,{folder:t.folder,guilds:t.guilds,isSelected:!1,"data-flx":"app.guilds-layout.render-guild-navigation-row.guild-folder-item"}),' +
+            '(0,o.jsx)(jy,{label:"New","data-flx":"app.guilds-layout.guild-list.guild-scroll-indicators"})]})}}',
+        ),
+      )({ folder: { id: 1 }, guilds: ["200"] });
       assert.equal(drawn[0][0], "Folder");
       assert.deepEqual(drawn[0][1], {
         folder: { id: 1 },
@@ -67,21 +69,23 @@ describe("BetterFolders", () => {
   });
 
   it("lets the plugin decide a folder's open look, folder icon, background, and servers", () => {
-    const folderModule = compile(
-      `function(e,t,n){const o=${jsx},_b={isExpanded:e=>1===e},eA={m_:"Tooltip"},_K="Background",_Y="Servers",xD={k9:"background",QD:"servers"};` +
-        "e.exports=e=>{var t;let{folder:l,guilds:r,registerScrollTarget:v}=e,b=0,y=_b.isExpanded(null==(t=l.id)?-1:t);" +
-        'return[y,function(){return y?(0,o.jsx)(_K,{className:xD.k9,from:!1,to:{opacity:1},"data-flx":"app.sidebar-nav.guild-folder-item.render-expanded-folder-background.expanded-folder-background"}):null}(),' +
-        '(0,o.jsx)(eA.m_,{position:"right",maxWidth:"xl",size:"large",text:()=>(0,o.jsx)("flx-app-guild-folder-item-tooltip",{}),"data-flx":"app.sidebar-nav.guild-folder-item.tooltip"}),' +
-        'function(){return y?(0,o.jsx)(_Y,{className:xD.QD,from:!1,to:{opacity:1},"data-flx":"app.sidebar-nav.guild-folder-item.render-expanded-guilds.expanded-guilds"}):null}(),' +
-        '"app.sidebar-nav.guild-folder-item.folder-container"]}}',
-    );
     const views: unknown[][] = [];
     let view = { expanded: true, folderIcon: true, guilds: false };
     const folderView = spyOn(betterFolders, "folderView").mockImplementation(
       (...values: unknown[]) => (views.push(values), view),
     );
     try {
-      const render = runPatched(pendingFor(betterFolders), folderModule);
+      const render = runPatched(
+        pendingFor(betterFolders),
+        compile(
+          `function(e,t,n){const o=${jsx},_b={isExpanded:e=>1===e},eA={m_:"Tooltip"},_K="Background",_Y="Servers",xD={k9:"background",QD:"servers"};` +
+            "e.exports=e=>{var t;let{folder:l,guilds:r,registerScrollTarget:v}=e,b=0,y=_b.isExpanded(null==(t=l.id)?-1:t);" +
+            'return[y,function(){return y?(0,o.jsx)(_K,{className:xD.k9,from:!1,to:{opacity:1},"data-flx":"app.sidebar-nav.guild-folder-item.render-expanded-folder-background.expanded-folder-background"}):null}(),' +
+            '(0,o.jsx)(eA.m_,{position:"right",maxWidth:"xl",size:"large",text:()=>(0,o.jsx)("flx-app-guild-folder-item-tooltip",{}),"data-flx":"app.sidebar-nav.guild-folder-item.tooltip"}),' +
+            'function(){return y?(0,o.jsx)(_Y,{className:xD.QD,from:!1,to:{opacity:1},"data-flx":"app.sidebar-nav.guild-folder-item.render-expanded-guilds.expanded-guilds"}):null}(),' +
+            '"app.sidebar-nav.guild-folder-item.folder-container"]}}',
+        ),
+      );
       const props = { folder: { id: 1 }, guilds: [], registerScrollTarget: null };
       const [open, background, folderIcon, servers] = render(props);
       assert.deepEqual(views, [[props, true]]);
@@ -131,35 +135,30 @@ describe("BetterFolders", () => {
     }
   });
 
-  it("watches Fluxer's store of open folders and still hands it on to be saved", () => {
-    const storeModule = compile(
-      "function(e,t,n){const uu={iv:(store,key,properties)=>({store,key,properties})};" +
-        'e.exports=new class{constructor(){this.expandedFolderIds=[];this.saved=this.initPersistence()}initPersistence(){return(0,uu.iv)(this,"GuildFolderExpanded",["expandedFolderIds"])}}}',
-    );
-    const watched: unknown[] = [];
-    const watch = spyOn(betterFolders, "watch").mockImplementation(
-      (folders) => (watched.push(folders), folders),
-    );
+  it("watches Fluxer's store of open folders", () => {
+    const folders = openFolders(1);
+    moduleCache.set("better-folders-store", { exports: { A: folders } });
     try {
-      const folders = runPatched(pendingFor(betterFolders), storeModule);
-      assert.deepEqual(watched, [folders]);
-      assert.deepEqual(folders.saved, {
-        store: folders,
-        key: "GuildFolderExpanded",
-        properties: ["expandedFolderIds"],
-      });
+      betterFolders.start();
+      store.closeAllHomeButton = true;
+      betterFolders.onHomeClick();
+      assert.deepEqual(folders.expandedFolderIds, []);
     } finally {
-      watch.mockRestore();
+      betterFolders.stop();
+      moduleCache.delete("better-folders-store");
     }
   });
 
   it("closes every folder when the home button is clicked", () => {
-    const buttonModule = compile(
-      `function(e,t,n){const o=${jsx},tD={pX:e=>e},j=()=>"/channels/@me",aU={xm:()=>({})},S=0,r=0;` +
-        'e.exports=()=>(0,o.jsxs)("button",{type:"button",onClick:()=>{tD.pX(j())},...(0,aU.xm)(j()),onContextMenu:S,ref:r,"data-flx":"app.sidebar-nav.fluxer-button.fluxer-button.select",children:[]})}',
-    );
-    const folders = betterFolders.watch(openFolders(1, 2));
-    const button = runPatched(pendingFor(betterFolders), buttonModule)();
+    const folders = openFolders(1, 2);
+    betterFolders.watch(folders);
+    const button = runPatched(
+      pendingFor(betterFolders),
+      compile(
+        `function(e,t,n){const o=${jsx},tD={pX:e=>e},j=()=>"/channels/@me",aU={xm:()=>({})},S=0,r=0;` +
+          'e.exports=()=>(0,o.jsxs)("button",{type:"button",onClick:()=>{tD.pX(j())},...(0,aU.xm)(j()),onContextMenu:S,ref:r,"data-flx":"app.sidebar-nav.fluxer-button.fluxer-button.select",children:[]})}',
+      ),
+    )();
     button.props.onClick();
     assert.deepEqual(folders.expandedFolderIds, [1, 2]);
     store.closeAllHomeButton = true;
@@ -168,7 +167,8 @@ describe("BetterFolders", () => {
   });
 
   it("closes the other folders when a folder is opened or closed", () => {
-    const folders = betterFolders.watch(openFolders(1, 2, 3));
+    const folders = openFolders(1, 2, 3);
+    betterFolders.watch(folders);
     onFoldersChange([1, 2, 3], [1, 2]);
     assert.deepEqual(folders.expandedFolderIds, [1, 2, 3], "off by default");
 
@@ -176,14 +176,16 @@ describe("BetterFolders", () => {
     onFoldersChange([1, 2, 3], [1, 2]);
     assert.deepEqual(folders.expandedFolderIds, [3]);
 
-    const closing = betterFolders.watch(openFolders(1, 2));
+    const closing = openFolders(1, 2);
+    betterFolders.watch(closing);
     onFoldersChange([1, 2], [1, 2, 3]);
     assert.deepEqual(closing.expandedFolderIds, [], "as Vencord does when one of several closes");
   });
 
   it("leaves the folders that Fluxer restores when it starts", () => {
     store.closeOthers = true;
-    const folders = betterFolders.watch(openFolders(1, 2));
+    const folders = openFolders(1, 2);
+    betterFolders.watch(folders);
     onFoldersChange([1, 2], []);
     assert.deepEqual(folders.expandedFolderIds, [1, 2]);
   });
@@ -202,7 +204,8 @@ describe("BetterFolders", () => {
       ],
     });
     try {
-      const folders = betterFolders.watch(openFolders(2));
+      const folders = openFolders(2);
+      betterFolders.watch(folders);
       onNavigate("200");
       assert.deepEqual(folders.expandedFolderIds, [2], "does nothing with every option off");
 

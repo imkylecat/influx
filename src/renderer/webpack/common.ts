@@ -319,6 +319,15 @@ export const formatCalendarTime = lazy<(timestamp: number | Date) => string>(() 
   findByCode("`Yesterday at "),
 );
 
+export const matchSorter = lazy<{
+  <T>(
+    items: T[],
+    query: string,
+    options: { keys: Array<string | ((item: T) => string[])>; threshold: number },
+  ): T[];
+  rankings: { CONTAINS: number };
+}>(() => findByProperties("rankings"));
+
 export const translations = lazy<object>(() => findByProperties("loadAndActivate", "_"));
 
 export const copyText = lazy<(translations: object | undefined, text: string) => Promise<boolean>>(

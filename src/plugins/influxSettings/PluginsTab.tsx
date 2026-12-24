@@ -9,6 +9,7 @@ import { type OptionDefinition, useSettings } from "@api/Settings";
 import {
   Components,
   findIcon,
+  matchSorter,
   Modals,
   nativeClasses,
   openUserProfile,
@@ -212,22 +213,18 @@ function PluginRow({ plugin, needsReload }: { plugin: PluginDefinition; needsRel
   );
 }
 
-function matchesQuery(plugin: PluginDefinition, query: string): boolean {
-  const normalizedQuery = query.trim().toLowerCase();
-  return [plugin.name, plugin.description, ...plugin.authors.map((author) => author.name)].some(
-    (text) => text.toLowerCase().includes(normalizedQuery),
-  );
-}
-
 export function PluginsTab() {
   const [query, setQuery] = React.useState("");
   useSettings();
 
-  const all = Object.values(plugins).sort((first, second) => first.name.localeCompare(second.name));
+  const all = Object.values(plugins);
+  const search = matchSorter()!;
   const activeFilter =
     FILTERS.find((option) => option.value === settings.store.pluginFilter) ?? FILTERS[0];
-  const shown = all.filter((plugin) => activeFilter.test(plugin) && matchesQuery(plugin, query));
-  const enabledCount = all.filter(isPluginEnabled).length;
+  const shown = search(all.filter(activeFilter.test), query.trim(), {
+    keys: ["name", "description", (plugin) => plugin.authors.map((author) => author.name)],
+    threshold: search.rankings.CONTAINS,
+  });
   const needsReload = getPluginsNeedingReload();
 
   return (
@@ -236,7 +233,7 @@ export function PluginsTab() {
         <Components.SettingsSection
           id="influx-plugins"
           title="Installed plugins"
-          description={`Influx ${INFLUX_VERSION}. ${enabledCount} of ${all.length} plugins enabled.`}
+          description={`Influx ${INFLUX_VERSION}. ${all.filter(isPluginEnabled).length} of ${all.length} plugins enabled.`}
         >
           {needsReload.length > 0 && (
             <Components.WarningAlert

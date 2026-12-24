@@ -2,12 +2,11 @@ import { onGatewayEvents } from "@api/Gateway";
 import definePlugin from "@api/Plugins";
 import { definePluginSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
-import { idListIncludes } from "@utils/idList";
+import { isIgnored } from "@utils/idList";
 import { Logger } from "@utils/Logger";
-import { showNotification, Stores } from "@webpack/common";
+import { Stores } from "@webpack/common";
 import type { FluxerMessage, MessageWire } from "@webpack/fluxer";
 
-const MAXIMUM_BODY_LENGTH = 200;
 const logger = new Logger("KeywordNotify");
 
 const settings = definePluginSettings({
@@ -98,51 +97,23 @@ export function matchesKeywords(content: string | undefined): boolean {
   });
 }
 
-function isIgnored(
-  author: { id: string; bot?: boolean },
-  channelId: string,
-  guildId: string | null | undefined,
-): boolean {
-  if (author.id === Stores.Users()?.currentUserId) return true;
-  const { ignoreBots, ignoreUsers, ignoreChannels, ignoreServers } = settings.store;
-  if (ignoreBots && author.bot) return true;
-  if (idListIncludes(ignoreUsers, author.id) || idListIncludes(ignoreChannels, channelId)) {
-    return true;
+async function notify(message: MessageWire): Promise<void> {
+  try {
+    // Wait for Fluxer to handle the message, so it claims the ones it already notifies about.
+    await Promise.resolve();
+    const notifications = Stores.Notifications();
+    const notification = notifications?.validateNotificationData(message);
+    if (!notification || !notifications!.claimNotification(message.id)) return;
+    await notifications!.showBackgroundNotification(notification);
+  } catch (error) {
+    logger.error("Couldn't notify about a message", error);
   }
-  if (!ignoreServers) return false;
-  return idListIncludes(
-    ignoreServers,
-    guildId ?? Stores.Channels()?.getChannel(channelId)?.guildId,
-  );
-}
-
-function mentionsMe(message: MessageWire): boolean {
-  const me = Stores.Users()?.currentUserId;
-  return Boolean(message.mention_everyone || message.mentions?.some((user) => user.id === me));
-}
-
-function isViewing(message: MessageWire): boolean {
-  return document.hasFocus() && location.pathname.split("/")[3] === message.channel_id;
-}
-
-function notify(message: MessageWire): void {
-  const name = message.member?.nick || message.author.global_name || message.author.username;
-  const channel = Stores.Channels()?.getChannel(message.channel_id);
-  const guild = message.guild_id ? Stores.Guilds()?.getGuild(message.guild_id) : undefined;
-  const where = channel?.name ? ` (#${channel.name}${guild ? `, ${guild.name}` : ""})` : "";
-  const content = message.content ?? "";
-  const body =
-    content.length > MAXIMUM_BODY_LENGTH ? `${content.slice(0, MAXIMUM_BODY_LENGTH)}…` : content;
-  const url = `/channels/${message.guild_id ?? "@me"}/${message.channel_id}/${message.id}`;
-
-  showNotification({ title: `${name}${where}`, body, url });
 }
 
 function onMessageCreate(message: MessageWire): void {
-  if (!settings.store.notify || !message.guild_id) return;
-  if (isIgnored(message.author, message.channel_id, message.guild_id)) return;
-  if (mentionsMe(message) || isViewing(message) || !matchesKeywords(message.content)) return;
-  notify(message);
+  if (!settings.store.notify || !message.guild_id || !matchesKeywords(message.content)) return;
+  if (isIgnored(settings.store, message.author, message.channel_id, message.guild_id)) return;
+  void notify(message);
 }
 
 let stopListening: (() => void) | undefined;
@@ -167,7 +138,8 @@ export default definePlugin({
   isHighlighted(message: FluxerMessage): boolean {
     return (
       settings.store.highlight &&
-      !isIgnored(message.author, message.channelId, message.guildId) &&
+      message.author.id !== Stores.Users()?.currentUserId &&
+      !isIgnored(settings.store, message.author, message.channelId, message.guildId) &&
       matchesKeywords(message.content)
     );
   },

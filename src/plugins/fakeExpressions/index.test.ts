@@ -44,6 +44,7 @@ beforeAll(() => {
   resetPatching(fakeExpressions);
   availability = runPatched(pendingFor(fakeExpressions), availabilityModule);
   moduleCache.set("fake-expressions-availability", { exports: availability });
+  moduleCache.set("fake-expressions-permissions", { exports: { EMBED_LINKS: 1n << 14n } });
   Stores.Emojis = () => ({ getEmojiById: (id) => emojis[id] as any });
   Stores.Stickers = () => ({ getStickerById: (id) => (stickers[id] as any) ?? null });
   Stores.Channels = () => ({ getChannel: (id) => channels[id] as FluxerChannel });
@@ -54,6 +55,7 @@ beforeAll(() => {
 afterAll(() => {
   Object.assign(Stores, originalStores);
   moduleCache.delete("fake-expressions-availability");
+  moduleCache.delete("fake-expressions-permissions");
 });
 
 beforeEach(() => {

@@ -19,6 +19,7 @@ import type {
   FluxerProfile,
   FluxerSticker,
   FluxerUser,
+  MessageWire,
   VoiceStateWire,
 } from "./fluxer";
 import { moduleChanges } from "./patchWebpack";
@@ -99,6 +100,7 @@ export const Components = lazyComponents({
   Tooltip: () => findComponentByCode("ui.tooltip.tooltip.trigger-wrapper"),
   Spinner: () => findComponentByCode('"ui.spinner.spinner"'),
   ExternalLink: () => findComponentByCode("app.external-link.external-link.click"),
+  FocusRing: () => findComponentByDisplayName("data-focus-ring-managed", "FocusRing"),
   EmbedCard: () => findComponentByCode("messaging.embeds.embed-card.embed-card.wrapper"),
   ModalRoot: () => findComponentByDisplayName(MODAL_MODULE, "ModalRoot"),
   ModalHeader: () => findComponentByDisplayName(MODAL_MODULE, "ModalHeader"),
@@ -149,8 +151,6 @@ export const Stores = {
   ),
   Navigation: lazy<{
     guildId: string | null;
-    navigateToGuild(guildId: string, channelId?: string, messageId?: string, mode?: string): void;
-    navigateToDM(channelId?: string, messageId?: string, mode?: string): void;
   }>(() => findByProperties("navigateToGuild", "navigateToDM", "navigateToFavorites")),
   Presence: lazy<{
     getStatus(userId: string): string;
@@ -202,6 +202,11 @@ export const Stores = {
   Modal: lazy<{ hasModal(key: string): boolean }>(() =>
     findByProperties("hasModal", "hasModalOfType", "popByType"),
   ),
+  Notifications: lazy<{
+    validateNotificationData(message: MessageWire): object | null;
+    claimNotification(messageId: string): boolean;
+    showBackgroundNotification(notification: object): Promise<void>;
+  }>(() => findByProperties("showBackgroundNotification", "claimNotification")),
   UserSettings: lazy<{
     guildFolders: Array<{ id: number | null; guildIds: string[] }>;
   }>(() => findByProperties("guildFolders", "updateUserSettings")),
@@ -277,6 +282,10 @@ export const NicknameLookup = lazy<
   (user: { username: string }, guildId?: string, channelId?: string) => string
 >(() => findByCode(".displayName||", ".globalName||", ".username||", ".getMember(", ".nicks["));
 
+export const channelDisplayName = lazy<(channel: FluxerChannel) => string>(() =>
+  findByCode(".DM_PERSONAL_NOTES:return", ".getDisplayName("),
+);
+
 export const fetchUserProfile = lazy<(userId: string, guildId?: string) => Promise<FluxerProfile>>(
   () => findByCode("in-flight profile request for user"),
 );
@@ -303,8 +312,10 @@ export const formatCalendarTime = lazy<(timestamp: number | Date) => string>(() 
   findByCode("`Yesterday at "),
 );
 
-export const copyToClipboard = lazy<(text: string) => Promise<void>>(() =>
-  findByCode("Falling back to temporary textarea copy"),
+export const translations = lazy<object>(() => findByProperties("loadAndActivate", "_"));
+
+export const copyText = lazy<(translations: object | undefined, text: string) => Promise<boolean>>(
+  () => findByCode("Copying text to clipboard"),
 );
 
 export const formatNameForStreamerMode = lazy<(name: string) => string>(() =>
@@ -315,6 +326,10 @@ export const parseMessageJumpLink = lazy<
   (url: string) => { scope: string; channelId: string; messageId: string } | null
 >(() => findByCode("{scope:", ",messageId:", "length!==4"));
 
+export const openChannel = lazy<(guildId: string, channelId: string, messageId?: string) => void>(
+  () => findByCode(/^function [\w$]+\([\w$,]+="push"\)\{[\w$]+\([\w$]+\)\|\|/),
+);
+
 export const goToMessage = lazy<(channelId: string, messageId: string) => void>(() =>
   findByCode("setPendingJumpDispatch(", "viewContext"),
 );
@@ -324,6 +339,18 @@ export const UserFlags = lazy<Record<string, number>>(() =>
   find((value) => typeof value.FRIENDLY_BOT_MANUAL_APPROVAL === "number"),
 );
 
+export const PermissionFlags = lazy<Record<string, bigint>>(() =>
+  find((value) => typeof value.EMBED_LINKS === "bigint"),
+);
+
+export const ChannelTypes = lazy<Record<string, number>>(() =>
+  findByProperties("GUILD_TEXT", "GROUP_DM"),
+);
+
+export const RelationshipTypes = lazy<Record<string, number>>(() =>
+  find((value) => typeof value.INCOMING_REQUEST === "number"),
+);
+
 export const GuildFeatures = lazy<Record<string, string>>(() =>
   findByProperties("VOICE_E2EE", "VANITY_URL", "UNAVAILABLE_HIDDEN"),
 );
@@ -331,7 +358,6 @@ export const GuildFeatures = lazy<Record<string, string>>(() =>
 interface NotificationContent {
   title: string;
   body: string;
-  url?: string;
 }
 
 const NativeNotification = lazy<(content: NotificationContent) => Promise<unknown>>(() =>

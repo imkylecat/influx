@@ -1,7 +1,24 @@
-import { describe, it } from "bun:test";
+import { afterAll, beforeAll, describe, it } from "bun:test";
 import assert from "node:assert/strict";
 
+import { moduleCache } from "@webpack/patchWebpack";
+
 import { describeRemoval, diffSnapshots, groupName, snapshotFromReady } from "./snapshot";
+
+beforeAll(() => {
+  moduleCache.set("relationship-notifier-constants", {
+    exports: {
+      descriptions: { FRIEND: "A friend", INCOMING_REQUEST: "Incoming", GROUP_DM: "A group" },
+      inviteTypes: { GUILD: 0, GROUP_DM: 1 },
+      channelTypes: { GUILD_TEXT: 0, DM: 1, GROUP_DM: 3 },
+      relationshipTypes: { FRIEND: 1, BLOCKED: 2, INCOMING_REQUEST: 3, OUTGOING_REQUEST: 4 },
+    },
+  });
+});
+
+afterAll(() => {
+  moduleCache.delete("relationship-notifier-constants");
+});
 
 describe("RelationshipNotifier while away", () => {
   it("reports friends, requests, and servers that disappeared between sessions", () => {

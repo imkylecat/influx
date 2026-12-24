@@ -8,6 +8,7 @@ import {
   Components,
   found,
   Modals,
+  PermissionFlags,
   React,
   Stores,
 } from "@webpack/common";
@@ -15,7 +16,6 @@ import type { FluxerChannel, FluxerEmoji, FluxerSticker } from "@webpack/fluxer"
 
 const logger = new Logger("FakeExpressions");
 
-const EMBED_LINKS = 1n << 14n;
 const EMOJI_SIZES = [32, 48, 56, 64, 96, 128, 160, 256, 512];
 const STICKER_SIZES = [128, 160, 256, 320, 512];
 const EMOJI_MARKDOWN = /(?<!\\)<a?:(?:\w+):(\d+)>/gi;
@@ -151,7 +151,8 @@ function canUseSticker(sticker: FluxerSticker, channel: FluxerChannel | null): b
 
 function canEmbedLinks(channel: FluxerChannel | null): boolean {
   if (!channel || channel.isPrivate()) return true;
-  return Stores.Permission()?.can(EMBED_LINKS, channel) ?? true;
+  const flags = PermissionFlags();
+  return !flags || (Stores.Permission()?.can(flags.EMBED_LINKS, channel) ?? true);
 }
 
 const wordBoundary = (text: string, offset: number) =>

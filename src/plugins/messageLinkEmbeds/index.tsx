@@ -1,26 +1,24 @@
 import definePlugin from "@api/Plugins";
 import { definePluginSettings } from "@api/Settings";
-import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
-import { Logger } from "@utils/Logger";
 import {
   Components,
   findIcon,
   goToMessage,
   MessageRecord,
   nativeClasses,
+  openChannel,
   parseMessageJumpLink,
   React,
   RestClient,
   Stores,
+  withErrorBoundary,
 } from "@webpack/common";
 import type { FluxerMessage } from "@webpack/fluxer";
 import type { Context } from "react";
 
 import STYLES from "./styles.css" with { type: "text" };
 
-const STYLE_ID = "influx-message-link-embeds";
-const logger = new Logger("MessageLinkEmbeds");
 const MESSAGE_LINK = /https?:\/\/[\w.:-]+\/channels\/(?:@me|\d+)\/\d+\/\d+/g;
 
 const PREVIEW_BEHAVIOR = {
@@ -92,14 +90,11 @@ function loadLinkedMessage(channelId: string, messageId: string): Promise<LoadSt
 }
 
 function jumpTo(link: MessageLink): void {
-  const navigation = Stores.Navigation();
   const goTo = goToMessage();
   if (goTo && Stores.Channels()?.getChannel(link.channelId)) {
     goTo(link.channelId, link.messageId);
-  } else if (link.scope === "@me") {
-    navigation?.navigateToDM(link.channelId, link.messageId, "push");
   } else {
-    navigation?.navigateToGuild(link.scope, link.channelId, link.messageId, "push");
+    openChannel()?.(link.scope, link.channelId, link.messageId);
   }
 }
 
@@ -189,22 +184,26 @@ function UnavailableCard({ link }: { link: MessageLink }) {
   );
 }
 
-function LinkEmbeds({ links }: { links: MessageLink[] }) {
-  if (React.useContext(getInPreview())) return null;
-  return (
-    <>
-      {links.map((link) => (
-        <LinkEmbed key={link.messageId} link={link} />
-      ))}
-    </>
-  );
-}
+const LinkEmbeds = withErrorBoundary(
+  "MessageLinkEmbeds",
+  function LinkEmbeds({ links }: { links: MessageLink[] }) {
+    if (React.useContext(getInPreview())) return null;
+    return (
+      <>
+        {links.map((link) => (
+          <LinkEmbed key={link.messageId} link={link} />
+        ))}
+      </>
+    );
+  },
+);
 
 export default definePlugin({
   name: "MessageLinkEmbeds",
   description: "Shows a preview of the message behind any Fluxer message link.",
   authors: [Contributor.Kairu],
   settings,
+  styles: STYLES,
 
   patches: [
     {
@@ -221,22 +220,6 @@ export default definePlugin({
     const links = parseLinks(message.content)
       .filter((link) => link.messageId !== message.id)
       .slice(0, Math.max(0, settings.store.maximumPreviews));
-    if (!links.length) return null;
-    return (
-      <Components.ErrorBoundary
-        fallback={null}
-        onError={(error: unknown) => logger.error("Failed to render", error)}
-      >
-        <LinkEmbeds links={links} />
-      </Components.ErrorBoundary>
-    );
-  },
-
-  start() {
-    enableStyle(STYLE_ID, STYLES);
-  },
-
-  stop() {
-    disableStyle(STYLE_ID);
+    return links.length > 0 ? <LinkEmbeds links={links} /> : null;
   },
 });

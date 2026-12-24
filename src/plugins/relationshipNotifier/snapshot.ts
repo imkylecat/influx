@@ -1,6 +1,6 @@
+import { ChannelTypes, RelationshipTypes } from "@webpack/common";
 import type { ChannelWire, GuildWire, ReadyPayload, RelationshipWire } from "@webpack/fluxer";
 
-const GROUP_CHAT_TYPE = 3;
 const MAXIMUM_NAMED_MEMBERS = 4;
 
 interface KnownRelationship {
@@ -30,7 +30,7 @@ export function guildName(wire: GuildWire): string | null {
   return wire.properties?.name ?? wire.name ?? null;
 }
 
-export const isGroupChat = (wire: ChannelWire): boolean => wire.type === GROUP_CHAT_TYPE;
+export const isGroupChat = (wire: ChannelWire): boolean => wire.type === ChannelTypes()?.GROUP_DM;
 
 export function groupName(wire: ChannelWire, accountId: string | null | undefined): string | null {
   const name = wire.name?.trim();
@@ -56,7 +56,7 @@ export function snapshotFromReady(ready: ReadyPayload, previous?: Snapshot): Sna
     if (wire.visiting) continue;
     guilds[wire.id] = guildName(wire) ?? previous?.guilds[wire.id] ?? null;
   }
-  if (!ready.private_channels) return { relationships, guilds };
+  if (!ready.private_channels || !ChannelTypes()) return { relationships, guilds };
   const groups: Record<string, string | null> = {};
   for (const wire of ready.private_channels) {
     if (isGroupChat(wire)) groups[wire.id] = groupName(wire, ready.user?.id);
@@ -64,15 +64,19 @@ export function snapshotFromReady(ready: ReadyPayload, previous?: Snapshot): Sna
   return { relationships, guilds, groups };
 }
 
-const REMOVAL_KINDS: Record<number, Exclude<Removal["kind"], "guild"> | undefined> = {
-  1: "friend",
-  3: "incomingRequest",
-  4: "outgoingRequest",
-};
-
 export function relationshipRemoval(known: KnownRelationship): Removal | null {
-  const kind = REMOVAL_KINDS[known.type];
-  return kind ? { kind, name: known.name } : null;
+  const types = RelationshipTypes();
+  if (!types) return null;
+  switch (known.type) {
+    case types.FRIEND:
+      return { kind: "friend", name: known.name };
+    case types.INCOMING_REQUEST:
+      return { kind: "incomingRequest", name: known.name };
+    case types.OUTGOING_REQUEST:
+      return { kind: "outgoingRequest", name: known.name };
+    default:
+      return null;
+  }
 }
 
 export function diffSnapshots(previous: Snapshot, next: Snapshot): Removal[] {

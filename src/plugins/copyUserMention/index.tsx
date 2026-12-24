@@ -1,6 +1,6 @@
 import definePlugin from "@api/Plugins";
 import { Contributor } from "@utils/constants";
-import { Components, copyToClipboard, React, showToast } from "@webpack/common";
+import { Components, copyText, findIcon, React, translations } from "@webpack/common";
 
 export default definePlugin({
   name: "CopyUserMention",
@@ -20,18 +20,14 @@ export default definePlugin({
   })),
 
   renderMenuItem(user: { id: string }, close: () => void) {
+    const AtIcon = findIcon("AtIcon");
     if (!/^\d+$/.test(user.id)) return null;
     return (
       <Components.MenuItem
-        onClick={async () => {
-          try {
-            await copyToClipboard()!(`<@${user.id}>`);
-            showToast("success", "Mention copied.");
-          } catch {
-            showToast("error", "Could not copy the mention.");
-          } finally {
-            close();
-          }
+        icon={AtIcon && <AtIcon size="1rem" weight="fill" />}
+        onClick={() => {
+          void copyText()?.(translations(), `<@${user.id}>`);
+          close();
         }}
       >
         Copy mention

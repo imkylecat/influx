@@ -1,20 +1,20 @@
 import definePlugin from "@api/Plugins";
 import { definePluginSettings, useSettings } from "@api/Settings";
-import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
 import {
+  channelDisplayName,
   Components,
   findIcon,
   nativeClasses,
-  NicknameLookup,
+  openChannel,
+  PermissionFlags,
   React,
   showToast,
   Stores,
+  withErrorBoundary,
 } from "@webpack/common";
 import type { FluxerChannel, FluxerUser, VoiceStateWire } from "@webpack/fluxer";
 import type { ComponentType, MouseEvent, ReactNode } from "react";
-
-import STYLES from "./styles.css" with { type: "text" };
 
 const settings = definePluginSettings({
   showInUserProfileModal: {
@@ -34,9 +34,6 @@ const settings = definePluginSettings({
   },
 });
 
-const STYLE_ID = "influx-user-voice-show";
-const VIEW_CHANNEL = 1n << 10n;
-const CONNECT = 1n << 20n;
 const DOUBLE_CLICK_MILLISECONDS = 250;
 
 type AllVoiceStates = ReturnType<
@@ -75,17 +72,6 @@ function channelUsers(channel: FluxerChannel): FluxerUser[] {
     .filter((user) => user !== undefined);
 }
 
-function directMessageName(channel: FluxerChannel): string {
-  return (
-    channel.name ||
-    channel.recipientIds
-      .map((userId) => Stores.Users()?.getUser(userId))
-      .filter((user) => user !== undefined)
-      .map((user) => NicknameLookup()?.(user, undefined, channel.id) ?? user.username)
-      .join(", ")
-  );
-}
-
 function VoiceChannelTooltip({ channel, icon }: { channel: FluxerChannel; icon: ReactNode }) {
   const users = React.useSyncExternalStore(subscribe, () =>
     JSON.stringify(channelUsers(channel).map((user) => user.id)),
@@ -98,7 +84,7 @@ function VoiceChannelTooltip({ channel, icon }: { channel: FluxerChannel; icon: 
       <div className={nativeClasses("GuildsLayout.module__guildTooltipHeader___")}>
         {!channel.isPrivate() && <Components.ChannelIcon channel={channel} size="1rem" />}
         <span className={nativeClasses("GuildsLayout.module__guildTooltipName___")}>
-          {channel.isPrivate() ? directMessageName(channel) : channel.name}
+          {channelDisplayName()?.(channel) ?? channel.name}
         </span>
       </div>
       <div className={nativeClasses("GuildsLayout.module__guildVoiceInfo___")}>
@@ -131,92 +117,98 @@ interface VoiceChannelIndicatorProps {
 
 const clickTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-function VoiceChannelIndicator({
-  userId,
-  isProfile,
-  isMessage,
-  ActionButton,
-}: VoiceChannelIndicatorProps) {
-  useSettings();
-  const voiceState = React.useSyncExternalStore(subscribe, () => voiceStateOf(userId));
-  const shown = isProfile
-    ? settings.store.showInUserProfileModal
-    : isMessage
-      ? settings.store.showInMessages
-      : settings.store.showInMemberList;
-  const channel = voiceState && Stores.Channels()?.getChannel(voiceState.channel_id);
-  if (!shown || !channel) return null;
+const VoiceChannelIndicator = withErrorBoundary(
+  "UserVoiceShow",
+  function VoiceChannelIndicator({
+    userId,
+    isProfile,
+    isMessage,
+    ActionButton,
+  }: VoiceChannelIndicatorProps) {
+    useSettings();
+    const voiceState = React.useSyncExternalStore(subscribe, () => voiceStateOf(userId));
+    const shown = isProfile
+      ? settings.store.showInUserProfileModal
+      : isMessage
+        ? settings.store.showInMessages
+        : settings.store.showInMemberList;
+    const channel = voiceState && Stores.Channels()?.getChannel(voiceState.channel_id);
+    if (!shown || !channel) return null;
 
-  const permission = Stores.Permission();
-  const isDirectMessage = channel.isPrivate();
-  if (!isDirectMessage && !permission?.can(VIEW_CHANNEL, channel)) return null;
-  const isLocked = !isDirectMessage && !permission?.can(CONNECT, channel);
-  const isMuted = voiceState.mute || voiceState.self_mute;
-  const isDeaf = voiceState.deaf || voiceState.self_deaf;
+    const permission = Stores.Permission();
+    const flags = PermissionFlags();
+    if (!permission || !flags) return null;
+    const isDirectMessage = channel.isPrivate();
+    if (!isDirectMessage && !permission.can(flags.VIEW_CHANNEL, channel)) return null;
+    const isLocked = !isDirectMessage && !permission.can(flags.CONNECT, channel);
+    const isMuted = voiceState.mute || voiceState.self_mute;
+    const isDeaf = voiceState.deaf || voiceState.self_deaf;
 
-  function onClick(event: MouseEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!channel) return;
+    function onClick(event: MouseEvent) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!channel) return;
 
-    clearTimeout(clickTimers.get(channel.id));
-    clickTimers.delete(channel.id);
+      clearTimeout(clickTimers.get(channel.id));
+      clickTimers.delete(channel.id);
 
-    if (event.detail > 1) {
-      if (isLocked) {
-        showToast("error", "You can't join this user's voice channel.");
-        return;
+      if (event.detail > 1) {
+        if (isLocked) {
+          showToast("error", "You can't join this user's voice channel.");
+          return;
+        }
+        void Stores.MediaEngine()?.connectToVoiceChannel(channel.guildId ?? null, channel.id);
+      } else {
+        clickTimers.set(
+          channel.id,
+          setTimeout(() => {
+            openChannel()?.(channel.guildId ?? "@me", channel.id);
+            clickTimers.delete(channel.id);
+          }, DOUBLE_CLICK_MILLISECONDS),
+        );
       }
-      void Stores.MediaEngine()?.connectToVoiceChannel(channel.guildId ?? null, channel.id);
-    } else {
-      clickTimers.set(
-        channel.id,
-        setTimeout(() => {
-          const navigation = Stores.Navigation();
-          if (channel.guildId) navigation?.navigateToGuild(channel.guildId, channel.id);
-          else navigation?.navigateToDM(channel.id);
-          clickTimers.delete(channel.id);
-        }, DOUBLE_CLICK_MILLISECONDS),
+    }
+
+    const SpeakerIcon = findIcon("SpeakerHighIcon");
+    const StateIcon = findIcon(isDeaf ? "SpeakerSlashIcon" : "MicrophoneSlashIcon");
+    const Icon = isDeaf || isMuted ? StateIcon : SpeakerIcon;
+    if (!Icon || !SpeakerIcon) return null;
+
+    const speaker = (size: string) =>
+      isLocked ? (
+        <Components.ChannelIcon channel={channel} size={size} state={{ noConnect: true }} />
+      ) : (
+        <SpeakerIcon size={size} weight="fill" />
+      );
+    const size = ActionButton ? "1.25rem" : "1rem";
+    const icon = isLocked ? speaker(size) : <Icon size={size} weight="fill" />;
+    const tooltip = () => <VoiceChannelTooltip channel={channel} icon={speaker("1.125rem")} />;
+    if (ActionButton) {
+      return (
+        <ActionButton tooltip={tooltip} onClick={onClick}>
+          {icon}
+        </ActionButton>
       );
     }
-  }
 
-  const SpeakerIcon = findIcon("SpeakerHighIcon");
-  const StateIcon = findIcon(isDeaf ? "SpeakerSlashIcon" : "MicrophoneSlashIcon");
-  const Icon = isDeaf || isMuted ? StateIcon : SpeakerIcon;
-  if (!Icon || !SpeakerIcon) return null;
-
-  const speaker = (size: string) =>
-    isLocked ? (
-      <Components.ChannelIcon channel={channel} size={size} state={{ noConnect: true }} />
-    ) : (
-      <SpeakerIcon size={size} weight="fill" />
+    const button = (
+      <Components.FocusRing offset={-2}>
+        <button
+          type="button"
+          className={nativeClasses(
+            "UserProfileBadges.module__editButton___",
+            isMessage ? "Message.module__userTagOffset___" : "MemberListItem.module__ownerIcon___",
+          )}
+          aria-label="In voice chat"
+          onClick={onClick}
+        >
+          {icon}
+        </button>
+      </Components.FocusRing>
     );
-  const size = ActionButton ? "1.25rem" : "1rem";
-  const icon = isLocked ? speaker(size) : <Icon size={size} weight="fill" />;
-  const tooltip = () => <VoiceChannelTooltip channel={channel} icon={speaker("1.125rem")} />;
-  if (ActionButton) {
-    return (
-      <ActionButton tooltip={tooltip} onClick={onClick}>
-        {icon}
-      </ActionButton>
-    );
-  }
-
-  const button = (
-    <button
-      type="button"
-      className={`influx-voice-indicator ${nativeClasses(
-        isMessage ? "Message.module__userTagOffset___" : "MemberListItem.module__ownerIcon___",
-      )}`}
-      aria-label="In voice chat"
-      onClick={onClick}
-    >
-      {icon}
-    </button>
-  );
-  return <Components.Tooltip text={tooltip}>{button}</Components.Tooltip>;
-}
+    return <Components.Tooltip text={tooltip}>{button}</Components.Tooltip>;
+  },
+);
 
 export default definePlugin({
   name: "UserVoiceShow",
@@ -288,12 +280,7 @@ export default definePlugin({
 
   VoiceChannelIndicator,
 
-  start() {
-    enableStyle(STYLE_ID, STYLES);
-  },
-
   stop() {
-    disableStyle(STYLE_ID);
     for (const timer of clickTimers.values()) clearTimeout(timer);
     clickTimers.clear();
   },

@@ -3,7 +3,15 @@ import { definePluginSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
 import { idListIncludes } from "@utils/idList";
 import { Logger } from "@utils/Logger";
-import { Components, found, Modals, React, showToast, Stores } from "@webpack/common";
+import {
+  channelDisplayName,
+  Components,
+  found,
+  Modals,
+  React,
+  showToast,
+  Stores,
+} from "@webpack/common";
 
 export const HONEYPOT_CHANNEL_IDS: readonly string[] = [
   "1513407003270057984",
@@ -55,7 +63,8 @@ function Confirmation({
 }) {
   React.useEffect(() => () => finish(false), [finish]);
   const channel = Stores.Channels()?.getChannel(channelId);
-  const destination = channel?.name ? `#${channel.name}` : `channel ${channelId}`;
+  const name = channel && (channelDisplayName()?.(channel) ?? channel.name);
+  const destination = name ? `${channel.isPrivate() ? "" : "#"}${name}` : `channel ${channelId}`;
   return (
     <Components.ConfirmModal
       title="Send message?"

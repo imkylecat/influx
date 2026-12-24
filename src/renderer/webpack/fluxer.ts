@@ -18,7 +18,6 @@ export interface FluxerChannel {
   id: string;
   name?: string;
   guildId?: string;
-  recipientIds: readonly string[];
   isPrivate(): boolean;
 }
 
@@ -80,10 +79,8 @@ export interface MessageWire {
   content?: string;
   flags?: number;
   blocked?: boolean;
-  mention_everyone?: boolean;
   mentions?: Array<{ id: string }>;
   author: { id: string; username: string; global_name?: string | null; bot?: boolean };
-  member?: { nick?: string | null };
   referenced_message?: MessageWire | null;
 }
 

@@ -177,13 +177,15 @@ function PluginRow({ plugin, needsReload }: { plugin: PluginDefinition; needsRel
           {plugin.authors.map((author, index) => (
             <React.Fragment key={author.name}>
               {index > 0 && ", "}
-              <button
-                type="button"
-                className={nativeClasses("CallMessage.module__callLink___")}
-                onClick={() => void openUserProfile(...author.ids)}
-              >
-                {author.name}
-              </button>
+              <Components.FocusRing offset={-2}>
+                <button
+                  type="button"
+                  className={nativeClasses("CallMessage.module__callLink___")}
+                  onClick={() => void openUserProfile(...author.ids)}
+                >
+                  {author.name}
+                </button>
+              </Components.FocusRing>
             </React.Fragment>
           ))}
         </p>

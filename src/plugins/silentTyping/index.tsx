@@ -2,7 +2,7 @@ import definePlugin from "@api/Plugins";
 import { definePluginSettings, useSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
 import { idListIncludes } from "@utils/idList";
-import { Components, findIcon, React } from "@webpack/common";
+import { Components, findIcon, React, withErrorBoundary } from "@webpack/common";
 
 const settings = definePluginSettings({
   active: {
@@ -22,25 +22,28 @@ function isSilent(channelId: string | undefined): boolean {
   return settings.store.active && !idListIncludes(settings.store.showInChannels, channelId);
 }
 
-function ChatBarButton({ channelId }: { channelId?: string }) {
-  useSettings();
-  const { active } = settings.store;
-  const silent = isSilent(channelId);
-  const KeyboardIcon = findIcon("KeyboardIcon");
-  if (!KeyboardIcon) return null;
-  const state = silent ? "on" : active ? "off in this channel" : "off";
-  return (
-    <Components.TextareaButton
-      icon={KeyboardIcon}
-      iconProps={silent ? { weight: "fill" } : undefined}
-      label={`Silent typing: ${state}`}
-      isSelected={silent}
-      onClick={() => {
-        settings.store.active = !active;
-      }}
-    />
-  );
-}
+const ChatBarButton = withErrorBoundary(
+  "SilentTyping",
+  function ChatBarButton({ channelId }: { channelId?: string }) {
+    useSettings();
+    const { active } = settings.store;
+    const silent = isSilent(channelId);
+    const KeyboardIcon = findIcon("KeyboardIcon");
+    if (!KeyboardIcon) return null;
+    const state = silent ? "on" : active ? "off in this channel" : "off";
+    return (
+      <Components.TextareaButton
+        icon={KeyboardIcon}
+        iconProps={silent ? { weight: "fill" } : undefined}
+        label={`Silent typing: ${state}`}
+        isSelected={silent}
+        onClick={() => {
+          settings.store.active = !active;
+        }}
+      />
+    );
+  },
+);
 
 export default definePlugin({
   name: "SilentTyping",

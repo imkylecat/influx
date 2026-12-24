@@ -8,6 +8,7 @@ import {
   observer,
   React,
   Stores,
+  withErrorBoundary,
 } from "@webpack/common";
 import type { FluxerMessage } from "@webpack/fluxer";
 
@@ -88,29 +89,32 @@ function request(userId: string, guildId?: string, force?: boolean): void {
   runWaiting();
 }
 
-const Pronouns = observer(function Pronouns({ message }: { message: FluxerMessage }) {
-  useSettings();
-  const { author } = message;
-  const guildId = message.guildId ?? Stores.Channels()?.getChannel(message.channelId)?.guildId;
-  const pronouns = pronounsOf(author.id, guildId);
-  const shown =
-    !author.bot &&
-    !author.system &&
-    message.webhookId == null &&
-    (settings.store.showSelf || author.id !== Stores.Users()?.currentUserId);
-  React.useEffect(() => {
-    if (shown) request(author.id, guildId);
-  }, [shown, author.id, guildId]);
+const Pronouns = withErrorBoundary(
+  "UserMessagesPronouns",
+  observer(function Pronouns({ message }: { message: FluxerMessage }) {
+    useSettings();
+    const { author } = message;
+    const guildId = message.guildId ?? Stores.Channels()?.getChannel(message.channelId)?.guildId;
+    const pronouns = pronounsOf(author.id, guildId);
+    const shown =
+      !author.bot &&
+      !author.system &&
+      message.webhookId == null &&
+      (settings.store.showSelf || author.id !== Stores.Users()?.currentUserId);
+    React.useEffect(() => {
+      if (shown) request(author.id, guildId);
+    }, [shown, author.id, guildId]);
 
-  const text = pronouns?.trim().replace(/\n+/g, "");
-  if (!shown || !text) return null;
-  const label = (
-    <span className={nativeClasses("Message.module__messageTimestamp___")}>
-      • {settings.store.pronounsFormat === "lowercase" ? text.toLowerCase() : text}
-    </span>
-  );
-  return <Components.Tooltip text="Pronouns">{label}</Components.Tooltip>;
-});
+    const text = pronouns?.trim().replace(/\n+/g, "");
+    if (!shown || !text) return null;
+    const label = (
+      <span className={nativeClasses("Message.module__messageTimestamp___")}>
+        • {settings.store.pronounsFormat === "lowercase" ? text.toLowerCase() : text}
+      </span>
+    );
+    return <Components.Tooltip text="Pronouns">{label}</Components.Tooltip>;
+  }),
+);
 
 export default definePlugin({
   name: "UserMessagesPronouns",

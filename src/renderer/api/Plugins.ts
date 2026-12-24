@@ -2,6 +2,7 @@ import type { Contributor } from "../utils/constants";
 import { Logger } from "../utils/Logger";
 import type { Patch, PatchDefinition } from "../webpack/types";
 import { getPluginData, type PluginSettings, saveSettings } from "./Settings";
+import { disableStyle, enableStyle } from "./Styles";
 
 const logger = new Logger("Plugins");
 
@@ -11,6 +12,7 @@ export interface PluginDefinition {
   authors: Contributor[];
   patches?: PatchDefinition[];
   settings?: PluginSettings<any>;
+  styles?: string;
   required?: boolean;
   start?(): void;
   stop?(): void;
@@ -59,6 +61,7 @@ function startPlugin(plugin: PluginDefinition): void {
   if (started.has(plugin.name)) return;
   try {
     plugin.start?.();
+    if (plugin.styles) enableStyle(`influx-${plugin.name}`, plugin.styles);
     started.add(plugin.name);
   } catch (error) {
     logger.error(`Failed to start ${plugin.name}`, error);
@@ -69,6 +72,7 @@ function stopPlugin(plugin: PluginDefinition): void {
   if (!started.has(plugin.name)) return;
   try {
     plugin.stop?.();
+    disableStyle(`influx-${plugin.name}`);
     started.delete(plugin.name);
   } catch (error) {
     logger.error(`Failed to stop ${plugin.name}`, error);

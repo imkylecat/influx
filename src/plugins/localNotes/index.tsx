@@ -1,7 +1,15 @@
 import definePlugin from "@api/Plugins";
 import { definePluginSettings, getPluginData, saveSettings, useSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
-import { Components, findIcon, Modals, React, showToast, Stores } from "@webpack/common";
+import {
+  Components,
+  findIcon,
+  Modals,
+  React,
+  showToast,
+  Stores,
+  withErrorBoundary,
+} from "@webpack/common";
 import type { ComponentType } from "react";
 
 export const MAXIMUM_NOTE_LENGTH = 4000;
@@ -46,23 +54,26 @@ function saveNote(accountId: string, userId: string, note: string): void {
   else showToast("error", "Your account changed. Reopen the local note to edit it.");
 }
 
-function ProfileNote({ userId, Editor }: { userId: string; Editor: ComponentType<any> }) {
-  useSettings();
-  const accountId = Stores.Users()?.currentUserId;
-  if (!settings.store.showOnProfiles || !accountId) return null;
-  return (
-    <Editor
-      userId={userId}
-      initialNote={readNote(accountId, userId)}
-      influxNote={{
-        label: "Local note",
-        placeholder: "Click to add a local note",
-        maximumLength: MAXIMUM_NOTE_LENGTH,
-        save: (note: string) => saveNote(accountId, userId, note),
-      }}
-    />
-  );
-}
+const ProfileNote = withErrorBoundary(
+  "LocalNotes",
+  function ProfileNote({ userId, Editor }: { userId: string; Editor: ComponentType<any> }) {
+    useSettings();
+    const accountId = Stores.Users()?.currentUserId;
+    if (!settings.store.showOnProfiles || !accountId) return null;
+    return (
+      <Editor
+        userId={userId}
+        initialNote={readNote(accountId, userId)}
+        influxNote={{
+          label: "Local note",
+          placeholder: "Click to add a local note",
+          maximumLength: MAXIMUM_NOTE_LENGTH,
+          save: (note: string) => saveNote(accountId, userId, note),
+        }}
+      />
+    );
+  },
+);
 
 function NoteModal({ accountId, userId }: { accountId: string; userId: string }) {
   const [note, setNote] = React.useState(() => readNote(accountId, userId));
@@ -163,11 +174,7 @@ export default definePlugin({
   ],
 
   renderProfileNote(userId: string, Editor: ComponentType<any>) {
-    return (
-      <Components.ErrorBoundary fallback={null}>
-        <ProfileNote userId={userId} Editor={Editor} />
-      </Components.ErrorBoundary>
-    );
+    return <ProfileNote userId={userId} Editor={Editor} />;
   },
 
   renderMenuItem(user: { id: string }, onClose: () => void) {

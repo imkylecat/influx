@@ -228,6 +228,21 @@ export function observer<P extends object>(component: FunctionComponent<P>): Fun
   };
 }
 
+export function withErrorBoundary<P extends object>(
+  plugin: string,
+  component: FunctionComponent<P>,
+): FunctionComponent<P> {
+  return (props) =>
+    React.createElement(
+      Components.ErrorBoundary,
+      {
+        fallback: null,
+        onError: (error: unknown) => logger.error(`${plugin} failed to render`, error),
+      },
+      React.createElement(component, props),
+    );
+}
+
 export const observable = lazy<{
   box<T>(value: T): { get(): T; set(value: T): void };
   array<T>(values: T[], options?: { deep?: boolean }): T[];

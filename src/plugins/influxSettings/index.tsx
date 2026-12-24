@@ -1,5 +1,4 @@
 import definePlugin from "@api/Plugins";
-import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
 
 import { analyticsTimer, scheduleAnalytics } from "./analytics";
@@ -12,7 +11,6 @@ import { settings } from "./settings";
 import STYLES from "./styles.css" with { type: "text" };
 
 const CATEGORY = "influx";
-const STYLE_ID = "influx-settings-styles";
 
 interface SettingsTab {
   type: string;
@@ -33,6 +31,7 @@ export default definePlugin({
   authors: [Contributor.Kairu],
   required: true,
   settings,
+  styles: STYLES,
 
   patches: [
     {
@@ -105,12 +104,10 @@ export default definePlugin({
   start() {
     if (INFLUX_DESKTOP) scheduleAutoUpdate();
     scheduleAnalytics();
-    enableStyle(STYLE_ID, STYLES);
   },
 
   stop() {
     clearTimeout(autoUpdateTimer);
     clearTimeout(analyticsTimer);
-    disableStyle(STYLE_ID);
   },
 });

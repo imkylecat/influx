@@ -1,14 +1,14 @@
 import definePlugin from "@api/Plugins";
-import { definePluginSettings, onSettingsChange, useSettings } from "@api/Settings";
+import { definePluginSettings, trackSettings, useSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
 import {
   Components,
   findIcon,
   nativeClasses,
-  observable,
   observer,
   React,
   Stores,
+  withErrorBoundary,
 } from "@webpack/common";
 import type { FluxerMessage, FluxerUser } from "@webpack/fluxer";
 
@@ -53,9 +53,6 @@ interface Platform {
   mobile: boolean;
 }
 
-let settingsVersion: { get(): number; set(value: number): void } | undefined;
-const settingsChanges = () => (settingsVersion ??= observable()?.box(0));
-
 function listedPlatform(guildId: string, userId: string): Platform | undefined {
   for (const list of Object.values(Stores.MemberList()?.lists[guildId] ?? {})) {
     const status = list.presences.get(userId);
@@ -99,38 +96,41 @@ function watch(guildId: string, userId: string): void {
   if (Date.now() - touched >= WATCH_MILLISECONDS) subscriptions?.touchMember(guildId, userId);
 }
 
-const PlatformIndicator = observer(function PlatformIndicator({
-  user,
-  place,
-  status,
-  guildId: listGuildId,
-  message,
-}: {
-  user?: FluxerUser;
-  place: Place;
-  status?: string | null;
-  guildId?: string | null;
-  message?: FluxerMessage;
-}) {
-  useSettings();
-  const userId = user?.id;
-  const guildId = listGuildId ?? message?.guildId;
-  const platform = userId ? platformOf(userId, guildId, status) : undefined;
-  const person = userId !== undefined && !user?.bot && message?.webhookId == null;
-  const watching =
-    person && message && guildId && (settings.store.messages || settings.store.messageAvatars);
-  React.useEffect(() => {
-    if (!watching) return;
-    watch(guildId, userId);
-    const timer = setInterval(() => watch(guildId, userId), WATCH_MILLISECONDS);
-    return () => clearInterval(timer);
-  }, [watching, guildId, userId]);
+const PlatformIndicator = withErrorBoundary(
+  "PlatformIndicators",
+  observer(function PlatformIndicator({
+    user,
+    place,
+    status,
+    guildId: listGuildId,
+    message,
+  }: {
+    user?: FluxerUser;
+    place: Place;
+    status?: string | null;
+    guildId?: string | null;
+    message?: FluxerMessage;
+  }) {
+    useSettings();
+    const userId = user?.id;
+    const guildId = listGuildId ?? message?.guildId;
+    const platform = userId ? platformOf(userId, guildId, status) : undefined;
+    const person = userId !== undefined && !user?.bot && message?.webhookId == null;
+    const watching =
+      person && message && guildId && (settings.store.messages || settings.store.messageAvatars);
+    React.useEffect(() => {
+      if (!watching) return;
+      watch(guildId, userId);
+      const timer = setInterval(() => watch(guildId, userId), WATCH_MILLISECONDS);
+      return () => clearInterval(timer);
+    }, [watching, guildId, userId]);
 
-  const shown = person && platform ? render(platform, "0.875rem") : undefined;
-  if (!settings.store[place] || !shown) return null;
-  const icon = <span className={nativeClasses(WRAPPER_CLASSES[place])}>{shown.icon}</span>;
-  return <Components.Tooltip text={shown.label}>{icon}</Components.Tooltip>;
-});
+    const shown = person && platform ? render(platform, "0.875rem") : undefined;
+    if (!settings.store[place] || !shown) return null;
+    const icon = <span className={nativeClasses(WRAPPER_CLASSES[place])}>{shown.icon}</span>;
+    return <Components.Tooltip text={shown.label}>{icon}</Components.Tooltip>;
+  }),
+);
 
 function badge(user: FluxerUser, guildId?: string | null, status?: string | null) {
   const shown = user.bot ? undefined : render(platformOf(user.id, guildId, status), "100%");
@@ -142,8 +142,6 @@ function badge(user: FluxerUser, guildId?: string | null, status?: string | null
     }
   );
 }
-
-let stopWatchingSettings: (() => void) | undefined;
 
 export default definePlugin({
   name: "PlatformIndicators",
@@ -196,23 +194,12 @@ export default definePlugin({
   PlatformIndicator,
 
   avatarBadge(user: FluxerUser, guildId: string | null | undefined, status?: string | null) {
-    settingsChanges()?.get();
+    trackSettings();
     return settings.store.avatars && status ? badge(user, guildId, status) : undefined;
   },
 
   messageAvatarBadge(user: FluxerUser, guildId?: string) {
-    settingsChanges()?.get();
+    trackSettings();
     return settings.store.messageAvatars ? badge(user, guildId) : undefined;
-  },
-
-  start() {
-    stopWatchingSettings = onSettingsChange(() => {
-      const changes = settingsChanges();
-      changes?.set(changes.get() + 1);
-    });
-  },
-
-  stop() {
-    stopWatchingSettings?.();
   },
 });

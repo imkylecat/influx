@@ -1,5 +1,5 @@
 import { Logger } from "../utils/Logger";
-import { React } from "../webpack/common";
+import { observable, React } from "../webpack/common";
 
 const logger = new Logger("Settings");
 const STORAGE_KEY = "InfluxSettings";
@@ -36,6 +36,7 @@ export const settings: SettingsData = load();
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let changes = 0;
+let observableChanges: { get(): number; set(value: number): void } | undefined;
 const changeListeners = new Set<() => void>();
 
 function writeSettings(): void {
@@ -53,6 +54,7 @@ if (storage) window.addEventListener("pagehide", writeSettings);
 
 export function saveSettings(): void {
   changes++;
+  observableChanges?.set(changes);
   for (const listener of changeListeners) listener();
   if (!storage) {
     logger.error("No localStorage available; settings will not persist");
@@ -68,6 +70,10 @@ export function onSettingsChange(listener: () => void): () => void {
 
 export function useSettings(): void {
   React.useSyncExternalStore(onSettingsChange, () => changes);
+}
+
+export function trackSettings(): void {
+  (observableChanges ??= observable()?.box(changes))?.get();
 }
 
 export function getPluginData(plugin: string): PluginSettingsData {

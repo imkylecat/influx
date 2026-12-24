@@ -1,7 +1,15 @@
 import definePlugin from "@api/Plugins";
 import { definePluginSettings, useSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
-import { findIcon, formatDuration, nativeClasses, observer, React, Stores } from "@webpack/common";
+import {
+  findIcon,
+  formatDuration,
+  nativeClasses,
+  observer,
+  React,
+  Stores,
+  withErrorBoundary,
+} from "@webpack/common";
 
 const settings = definePluginSettings({
   channelList: {
@@ -19,44 +27,50 @@ function callSeconds(channelId?: string): number | undefined {
     : undefined;
 }
 
-const CallTimer = observer(function CallTimer() {
-  const seconds = callSeconds();
-  const format = formatDuration();
-  const ClockIcon = findIcon("ClockIcon");
-  if (seconds === undefined || !format) return null;
-  return (
-    <div className={nativeClasses("VoiceConnectionStatus.module__connectionIdRow___")}>
-      {ClockIcon && (
-        <ClockIcon
-          weight="regular"
-          className={nativeClasses("VoiceConnectionStatus.module__connectionIdIcon___")}
-        />
-      )}
-      <span className={nativeClasses("VoiceConnectionStatus.module__connectionIdValueText___")}>
-        {format(seconds)}
-      </span>
-    </div>
-  );
-});
-
-const ChannelTimer = observer(function ChannelTimer({ channelId }: { channelId: string }) {
-  useSettings();
-  const seconds = callSeconds(channelId);
-  const format = formatDuration();
-  if (!settings.store.channelList || seconds === undefined || !format) return null;
-  return (
-    <div className={nativeClasses("ChannelItem.module__voiceUserCount___")}>
-      <div className={nativeClasses("VoiceChannelUserCount.module__wrapper___")}>
-        <span
-          className={nativeClasses("VoiceChannelUserCount.module__users___")}
-          style={{ width: "auto" }}
-        >
+const CallTimer = withErrorBoundary(
+  "CallTimer",
+  observer(function CallTimer() {
+    const seconds = callSeconds();
+    const format = formatDuration();
+    const ClockIcon = findIcon("ClockIcon");
+    if (seconds === undefined || !format) return null;
+    return (
+      <div className={nativeClasses("VoiceConnectionStatus.module__connectionIdRow___")}>
+        {ClockIcon && (
+          <ClockIcon
+            weight="regular"
+            className={nativeClasses("VoiceConnectionStatus.module__connectionIdIcon___")}
+          />
+        )}
+        <span className={nativeClasses("VoiceConnectionStatus.module__connectionIdValueText___")}>
           {format(seconds)}
         </span>
       </div>
-    </div>
-  );
-});
+    );
+  }),
+);
+
+const ChannelTimer = withErrorBoundary(
+  "CallTimer",
+  observer(function ChannelTimer({ channelId }: { channelId: string }) {
+    useSettings();
+    const seconds = callSeconds(channelId);
+    const format = formatDuration();
+    if (!settings.store.channelList || seconds === undefined || !format) return null;
+    return (
+      <div className={nativeClasses("ChannelItem.module__voiceUserCount___")}>
+        <div className={nativeClasses("VoiceChannelUserCount.module__wrapper___")}>
+          <span
+            className={nativeClasses("VoiceChannelUserCount.module__users___")}
+            style={{ width: "auto" }}
+          >
+            {format(seconds)}
+          </span>
+        </div>
+      </div>
+    );
+  }),
+);
 
 export default definePlugin({
   name: "CallTimer",

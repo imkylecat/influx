@@ -1,5 +1,12 @@
 import { getPluginData, saveSettings } from "@api/Settings";
-import { Components, formatCalendarTime, found, observable, React } from "@webpack/common";
+import {
+  Components,
+  formatCalendarTime,
+  found,
+  observable,
+  React,
+  withErrorBoundary,
+} from "@webpack/common";
 import type { ReactNode } from "react";
 
 const MAXIMUM_NOTICES = 50;
@@ -54,46 +61,49 @@ export function hasNotices(): boolean {
 export const nagbarFound = (): boolean =>
   [Components.Nagbar, Components.NagbarContent, Components.NagbarButton].every(found);
 
-function Banner({ isMobile }: { isMobile: boolean }) {
-  const formatTime = formatCalendarTime();
-  if (!formatTime) return null;
-  const list = getNotices();
-  const latest = list[list.length - 1];
-  const more = list.length - 1;
-  const message = `${latest.message} (${formatTime(latest.at)})${more > 0 ? ` +${more} more` : ""}`;
+const Banner = withErrorBoundary(
+  "RelationshipNotifier",
+  function Banner({ isMobile }: { isMobile: boolean }) {
+    const formatTime = formatCalendarTime();
+    if (!formatTime) return null;
+    const list = getNotices();
+    const latest = list[list.length - 1];
+    const more = list.length - 1;
+    const message = `${latest.message} (${formatTime(latest.at)})${more > 0 ? ` +${more} more` : ""}`;
 
-  return (
-    <Components.Nagbar
-      isMobile={isMobile}
-      backgroundColor="var(--brand-primary)"
-      textColor="var(--text-on-brand-primary)"
-      dismissible
-      onDismiss={dismissAll}
-    >
-      <Components.NagbarContent
+    return (
+      <Components.Nagbar
         isMobile={isMobile}
-        message={message}
+        backgroundColor="var(--brand-primary)"
+        textColor="var(--text-on-brand-primary)"
+        dismissible
         onDismiss={dismissAll}
-        actions={
-          more > 0 ? (
-            <>
-              <Components.NagbarButton isMobile={isMobile} onClick={dismissLatest}>
-                Next
-              </Components.NagbarButton>
+      >
+        <Components.NagbarContent
+          isMobile={isMobile}
+          message={message}
+          onDismiss={dismissAll}
+          actions={
+            more > 0 ? (
+              <>
+                <Components.NagbarButton isMobile={isMobile} onClick={dismissLatest}>
+                  Next
+                </Components.NagbarButton>
+                <Components.NagbarButton isMobile={isMobile} onClick={dismissAll}>
+                  Dismiss all
+                </Components.NagbarButton>
+              </>
+            ) : (
               <Components.NagbarButton isMobile={isMobile} onClick={dismissAll}>
-                Dismiss all
+                Dismiss
               </Components.NagbarButton>
-            </>
-          ) : (
-            <Components.NagbarButton isMobile={isMobile} onClick={dismissAll}>
-              Dismiss
-            </Components.NagbarButton>
-          )
-        }
-      />
-    </Components.Nagbar>
-  );
-}
+            )
+          }
+        />
+      </Components.Nagbar>
+    );
+  },
+);
 
 export function withBanner<T extends NagbarItem>(items: T[], isMobile: boolean): T[] {
   if (!nagbarFound() || !hasNotices()) return items;

@@ -1,11 +1,17 @@
 import { deleteData, getData, setData } from "@api/DataStore";
 import definePlugin from "@api/Plugins";
 import { definePluginSettings, onSettingsChange } from "@api/Settings";
-import { disableStyle, enableStyle } from "@api/Styles";
 import { Contributor } from "@utils/constants";
-import { idListIncludes } from "@utils/idList";
+import { isIgnored } from "@utils/idList";
 import { Logger } from "@utils/Logger";
-import { Components, findIcon, nativeClasses, React, Stores } from "@webpack/common";
+import {
+  Components,
+  findIcon,
+  nativeClasses,
+  React,
+  Stores,
+  withErrorBoundary,
+} from "@webpack/common";
 import type {
   FluxerChannelMessages,
   FluxerMessage,
@@ -23,7 +29,6 @@ const MAXIMUM_EDITED_MESSAGES = 2000;
 const MAXIMUM_SAVED_DELETED_MESSAGES = 1000;
 const SAVE_DELAY_MILLISECONDS = 1_000;
 const DATA_KEY = "MessageLogger";
-const STYLE_ID = "influx-message-logger";
 const logger = new Logger("MessageLogger");
 
 const DELETED_MESSAGE_ACTIONS = new Set([
@@ -179,20 +184,10 @@ function subscribeToEdits(listener: () => void) {
   return () => editListeners.delete(listener);
 }
 
-function isIgnored(message: FluxerMessage): boolean {
+function shouldSkip(message: FluxerMessage): boolean {
   if (message.state === "SENDING" || message.state === "FAILED") return true;
-  const { ignoreBots, ignoreSelf, ignoreUsers, ignoreChannels, ignoreServers } = settings.store;
-  if (ignoreBots && message.author.bot) return true;
-  if (ignoreSelf && message.author.id === Stores.Users()?.currentUserId) return true;
-  if (
-    idListIncludes(ignoreUsers, message.author.id) ||
-    idListIncludes(ignoreChannels, message.channelId)
-  ) {
-    return true;
-  }
-  if (!ignoreServers) return false;
-  const guildId = message.guildId ?? Stores.Channels()?.getChannel(message.channelId)?.guildId;
-  return idListIncludes(ignoreServers, guildId);
+  if (settings.store.ignoreSelf && message.author.id === Stores.Users()?.currentUserId) return true;
+  return isIgnored(settings.store, message.author, message.channelId, message.guildId);
 }
 
 function removeDeletedMessage(message: FluxerMessage) {
@@ -205,35 +200,38 @@ function removeDeletedMessage(message: FluxerMessage) {
   if (editHistory.has(message.id)) setEdits(message.id, []);
 }
 
-function PastEdits({
-  message,
-  Markdown,
-  options,
-}: {
-  message: FluxerMessage;
-  Markdown: ComponentType<any>;
-  options: unknown;
-}) {
-  const edits = React.useSyncExternalStore(subscribeToEdits, () => editHistory.get(message.id));
-  if (!settings.store.logEdits || !edits?.length) return null;
-  const pastEditClass = nativeClasses("Message.module__messageSending___");
-  const editedClass = nativeClasses("Message.module__editedTimestamp___");
-  const label = (
-    <span className={nativeClasses("Message.module__editedLabel___")}>(past edit)</span>
-  );
-  return (
-    <>
-      {edits.map((edit, index) => (
-        <div key={index} className={pastEditClass}>
-          <Markdown content={edit.content} options={options} />
-          <Components.TimestampWithTooltip date={edit.timestamp} className={editedClass}>
-            {label}
-          </Components.TimestampWithTooltip>
-        </div>
-      ))}
-    </>
-  );
-}
+const PastEdits = withErrorBoundary(
+  "MessageLogger",
+  function PastEdits({
+    message,
+    Markdown,
+    options,
+  }: {
+    message: FluxerMessage;
+    Markdown: ComponentType<any>;
+    options: unknown;
+  }) {
+    const edits = React.useSyncExternalStore(subscribeToEdits, () => editHistory.get(message.id));
+    if (!settings.store.logEdits || !edits?.length) return null;
+    const pastEditClass = nativeClasses("Message.module__messageSending___");
+    const editedClass = nativeClasses("Message.module__editedTimestamp___");
+    const label = (
+      <span className={nativeClasses("Message.module__editedLabel___")}>(past edit)</span>
+    );
+    return (
+      <>
+        {edits.map((edit, index) => (
+          <div key={index} className={pastEditClass}>
+            <Markdown content={edit.content} options={options} />
+            <Components.TimestampWithTooltip date={edit.timestamp} className={editedClass}>
+              {label}
+            </Components.TimestampWithTooltip>
+          </div>
+        ))}
+      </>
+    );
+  },
+);
 
 let stopWatchingSettings: (() => void) | undefined;
 
@@ -242,6 +240,7 @@ export default definePlugin({
   description: "Keeps deleted messages visible and shows the edit history of messages.",
   authors: [Contributor.Kairu],
   settings,
+  styles: STYLES,
 
   patches: [
     {
@@ -338,7 +337,7 @@ export default definePlugin({
       for (const id of ids) {
         const message = next.get(id);
         if (!message) continue;
-        if (isIgnored(message)) {
+        if (shouldSkip(message)) {
           dropped.push(id);
           continue;
         }
@@ -368,7 +367,7 @@ export default definePlugin({
     if (!settings.store.logEdits || update.content == null) return;
     const message = messages?.get(update.id);
     if (!message || message.content === update.content) return;
-    if (isIgnored(message)) return;
+    if (shouldSkip(message)) return;
     setEdits(message.id, [
       ...(editHistory.get(message.id) ?? []),
       { content: message.content, timestamp: message.editedTimestamp ?? message.timestamp },
@@ -435,7 +434,6 @@ export default definePlugin({
   },
 
   start() {
-    enableStyle(STYLE_ID, STYLES);
     window.addEventListener("pagehide", writeLogs);
     wasSaving = settings.store.saveLogs;
     stopWatchingSettings = onSettingsChange(onSavingChange);
@@ -444,7 +442,6 @@ export default definePlugin({
   },
 
   stop() {
-    disableStyle(STYLE_ID);
     window.removeEventListener("pagehide", writeLogs);
     stopWatchingSettings?.();
     writeLogs();

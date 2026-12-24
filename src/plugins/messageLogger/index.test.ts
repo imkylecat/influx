@@ -129,7 +129,10 @@ describe("MessageLogger", () => {
         useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
       },
     }));
-    return messageLogger.PastEdits({ message: message as any, Markdown: () => null, options: {} });
+    const props = { message: message as any, Markdown: () => null, options: {} };
+    const boundary = messageLogger.PastEdits(props) as any;
+    const [pastEdits] = boundary.props.children;
+    return pastEdits.type(pastEdits.props);
   }
 
   function setup() {

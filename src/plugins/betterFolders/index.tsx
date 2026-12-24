@@ -1,8 +1,14 @@
 import definePlugin from "@api/Plugins";
-import { definePluginSettings, onSettingsChange } from "@api/Settings";
-import { disableStyle, enableStyle } from "@api/Styles";
+import { definePluginSettings, trackSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
-import { Components, nativeClasses, observable, React, reaction, Stores } from "@webpack/common";
+import {
+  Components,
+  nativeClasses,
+  React,
+  reaction,
+  Stores,
+  withErrorBoundary,
+} from "@webpack/common";
 import type { ComponentType } from "react";
 
 import STYLES from "./styles.css" with { type: "text" };
@@ -77,7 +83,6 @@ interface OpenFolder {
   props: FolderProps;
 }
 
-const STYLE_ID = "influx-better-folders";
 const NO_FOLDER = -1;
 
 let expandedFolders: ExpandedFolders | undefined;
@@ -85,11 +90,8 @@ const openFolders: OpenFolder[] = [];
 let lastGuildId: string | null = null;
 let closingFolders = false;
 
-let settingsVersion: { get(): number; set(value: number): void } | undefined;
-const settingsChanges = () => (settingsVersion ??= observable()?.box(0));
-
 function usesSidebar(): boolean {
-  settingsChanges()?.get();
+  trackSettings();
   return settings.store.sidebar && !Stores.MobileLayout()?.enabled;
 }
 
@@ -135,38 +137,41 @@ export function onNavigate(navigationGuildId: string | null | undefined): void {
   if (closeServerFolder && wasExpanded) expandedFolders.toggleExpanded(folderId);
 }
 
-function FolderSidebar({ folders }: { folders: OpenFolder[] }) {
-  const { showFolderIcon, sidebarAnimation } = settings.store;
-  const folderIcon =
-    showFolderIcon === "always" || (showFolderIcon === "moreThanOne" && folders.length > 1);
-  const content = (
-    <div className={nativeClasses("GuildsLayout.module__guildListContent___")}>
-      {folders.map(({ FolderItem, props }) => (
-        <div
-          key={`${props.folder.id}`}
-          className={nativeClasses("GuildsLayout.module__guildListItemSlot___")}
-        >
-          <FolderItem {...props} registerScrollTarget={null} influxFolderIcon={folderIcon} />
-        </div>
-      ))}
-    </div>
-  );
-  return (
-    <nav
-      className={`influx-folder-sidebar ${nativeClasses("GuildsLayout.module__guildListScrollerWrapper___")}`}
-      aria-label="Open folders"
-      data-open={folders.length > 0}
-      data-animate={sidebarAnimation}
-    >
-      <Components.Scroller
-        className={nativeClasses("GuildsLayout.module__guildListScrollContainer___")}
-        showTrack={false}
+const FolderSidebar = withErrorBoundary(
+  "BetterFolders",
+  function FolderSidebar({ folders }: { folders: OpenFolder[] }) {
+    const { showFolderIcon, sidebarAnimation } = settings.store;
+    const folderIcon =
+      showFolderIcon === "always" || (showFolderIcon === "moreThanOne" && folders.length > 1);
+    const content = (
+      <div className={nativeClasses("GuildsLayout.module__guildListContent___")}>
+        {folders.map(({ FolderItem, props }) => (
+          <div
+            key={`${props.folder.id}`}
+            className={nativeClasses("GuildsLayout.module__guildListItemSlot___")}
+          >
+            <FolderItem {...props} registerScrollTarget={null} influxFolderIcon={folderIcon} />
+          </div>
+        ))}
+      </div>
+    );
+    return (
+      <nav
+        className={`influx-folder-sidebar ${nativeClasses("GuildsLayout.module__guildListScrollerWrapper___")}`}
+        aria-label="Open folders"
+        data-open={folders.length > 0}
+        data-animate={sidebarAnimation}
       >
-        {content}
-      </Components.Scroller>
-    </nav>
-  );
-}
+        <Components.Scroller
+          className={nativeClasses("GuildsLayout.module__guildListScrollContainer___")}
+          showTrack={false}
+        >
+          {content}
+        </Components.Scroller>
+      </nav>
+    );
+  },
+);
 
 let stopWatching: Array<(() => void) | undefined> = [];
 
@@ -175,6 +180,7 @@ export default definePlugin({
   description: "Shows server folders on dedicated sidebar and adds folder related improvements.",
   authors: [Contributor.Kairu],
   settings,
+  styles: STYLES,
 
   patches: [
     {
@@ -281,18 +287,7 @@ export default definePlugin({
     };
   },
 
-  start() {
-    enableStyle(STYLE_ID, STYLES);
-    stopWatching.push(
-      onSettingsChange(() => {
-        const changes = settingsChanges();
-        changes?.set(changes.get() + 1);
-      }),
-    );
-  },
-
   stop() {
-    disableStyle(STYLE_ID);
     for (const stop of stopWatching) stop?.();
     stopWatching = [];
   },

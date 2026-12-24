@@ -216,9 +216,12 @@ export const Stores = {
     voiceStats: { duration: number };
     subscribe(listener: () => void): () => void;
     getMobxSnapshot(): number;
-    getAllVoiceStates(): Record<string, Record<string, Record<string, VoiceStateWire>>>;
+    getAllVoiceStatesInChannel(guildId: string, channelId: string): Record<string, VoiceStateWire>;
     connectToVoiceChannel(guildId: string | null, channelId: string): Promise<void>;
   }>(() => findByProperties("voiceStats", "disconnectFromVoiceChannel")),
+  VoiceStates: lazy<{
+    getCurrentUserVoiceState(guildId: string | null, userId: string): VoiceStateWire | null;
+  }>(() => findByProperties("getConnectionVoiceStates", "getCurrentUserVoiceState")),
 };
 
 const mobxObserver = lazy<<P>(component: FunctionComponent<P>) => FunctionComponent<P>>(() =>
@@ -274,6 +277,10 @@ export const RestClient = lazy<{
   get(path: string): Promise<{ ok: boolean; body: unknown }>;
 }>(() => findByProperties("installAuth", "hasAuthorization", "get"));
 
+export const Endpoints = lazy<{ CHANNEL_MESSAGE(channelId: string, messageId: string): string }>(
+  () => findByProperties("CHANNEL_MESSAGE", "CHANNEL_MESSAGES"),
+);
+
 export const MessageRecord = lazy<new (wire: unknown) => FluxerMessage>(() =>
   findByCode("this.editedTimestamp=e.edited_timestamp"),
 );
@@ -291,7 +298,7 @@ export const fetchUserProfile = lazy<(userId: string, guildId?: string) => Promi
 );
 
 type ExpressionAvailability<T> = (
-  translations: { _(message: object, values?: object): string },
+  translations: object,
   expression: T,
   channel: FluxerChannel | null,
   guildId?: string | null,

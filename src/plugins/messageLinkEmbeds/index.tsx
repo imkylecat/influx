@@ -3,6 +3,7 @@ import { definePluginSettings } from "@api/Settings";
 import { Contributor } from "@utils/constants";
 import {
   Components,
+  Endpoints,
   findIcon,
   goToMessage,
   MessageRecord,
@@ -65,11 +66,9 @@ async function fetchLinkedMessage(channelId: string, messageId: string): Promise
   const cached = Stores.Messages()?.getMessage(channelId, messageId);
   if (cached) return { status: "loaded", message: cached };
 
-  const http = RestClient();
-  const Record = MessageRecord();
-  if (!http || !Record) return { status: "error" };
   try {
-    const response = await http.get(`/channels/${channelId}/messages/${messageId}`);
+    const Record = MessageRecord()!;
+    const response = await RestClient()!.get(Endpoints()!.CHANNEL_MESSAGE(channelId, messageId));
     return response.ok
       ? { status: "loaded", message: new Record(response.body) }
       : { status: "error" };
@@ -122,8 +121,9 @@ function LinkEmbed({ link }: { link: MessageLink }) {
 
   const channel = Stores.Channels()?.getChannel(state.message.channelId);
   if (!channel) return null;
-  const gate = Stores.MatureContentGate();
-  if (!gate || gate.getGateReason({ channelId: channel.id, guildId: channel.guildId })) {
+  if (
+    Stores.MatureContentGate()!.getGateReason({ channelId: channel.id, guildId: channel.guildId })
+  ) {
     return <UnavailableCard link={link} />;
   }
 

@@ -13,7 +13,7 @@ import {
   Stores,
   withErrorBoundary,
 } from "@webpack/common";
-import type { FluxerChannel, FluxerUser, VoiceStateWire } from "@webpack/fluxer";
+import type { FluxerChannel, FluxerUser } from "@webpack/fluxer";
 import type { ComponentType, MouseEvent, ReactNode } from "react";
 
 const settings = definePluginSettings({
@@ -36,36 +36,13 @@ const settings = definePluginSettings({
 
 const DOUBLE_CLICK_MILLISECONDS = 250;
 
-type AllVoiceStates = ReturnType<
-  NonNullable<ReturnType<typeof Stores.MediaEngine>>["getAllVoiceStates"]
->;
-const voiceStatesByUser = new WeakMap<AllVoiceStates, Map<string, VoiceStateWire>>();
-
-const subscribe = (onChange: () => void) => Stores.MediaEngine()?.subscribe(onChange) ?? (() => {});
-
-function voiceStateOf(userId: string | undefined): VoiceStateWire | undefined {
-  const all = Stores.MediaEngine()?.getAllVoiceStates();
-  if (!all || !userId) return undefined;
-  let byUser = voiceStatesByUser.get(all);
-  if (!byUser) {
-    byUser = new Map();
-    for (const channels of Object.values(all)) {
-      for (const connections of Object.values(channels)) {
-        for (const voiceState of Object.values(connections)) {
-          if (voiceState.channel_id && !byUser.has(voiceState.user_id)) {
-            byUser.set(voiceState.user_id, voiceState);
-          }
-        }
-      }
-    }
-    voiceStatesByUser.set(all, byUser);
-  }
-  return byUser.get(userId);
-}
+const subscribe = (onChange: () => void) => Stores.MediaEngine()!.subscribe(onChange);
 
 function channelUsers(channel: FluxerChannel): FluxerUser[] {
-  const all = Stores.MediaEngine()?.getAllVoiceStates() ?? {};
-  const connections = all[channel.guildId ?? "@me"]?.[channel.id] ?? {};
+  const connections = Stores.MediaEngine()!.getAllVoiceStatesInChannel(
+    channel.guildId ?? "@me",
+    channel.id,
+  );
   const userIds = new Set(Object.values(connections).map((voiceState) => voiceState.user_id));
   return [...userIds]
     .map((userId) => Stores.Users()?.getUser(userId))
@@ -84,7 +61,7 @@ function VoiceChannelTooltip({ channel, icon }: { channel: FluxerChannel; icon: 
       <div className={nativeClasses("GuildsLayout.module__guildTooltipHeader___")}>
         {!channel.isPrivate() && <Components.ChannelIcon channel={channel} size="1rem" />}
         <span className={nativeClasses("GuildsLayout.module__guildTooltipName___")}>
-          {channelDisplayName()?.(channel) ?? channel.name}
+          {channelDisplayName()?.(channel)}
         </span>
       </div>
       <div className={nativeClasses("GuildsLayout.module__guildVoiceInfo___")}>
@@ -126,7 +103,10 @@ const VoiceChannelIndicator = withErrorBoundary(
     ActionButton,
   }: VoiceChannelIndicatorProps) {
     useSettings();
-    const voiceState = React.useSyncExternalStore(subscribe, () => voiceStateOf(userId));
+    const voiceState = React.useSyncExternalStore(
+      subscribe,
+      () => userId && Stores.VoiceStates()?.getCurrentUserVoiceState(null, userId),
+    );
     const shown = isProfile
       ? settings.store.showInUserProfileModal
       : isMessage

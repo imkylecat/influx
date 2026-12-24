@@ -11,6 +11,7 @@ import {
   PermissionFlags,
   React,
   Stores,
+  translations,
 } from "@webpack/common";
 import type { FluxerChannel, FluxerEmoji, FluxerSticker } from "@webpack/fluxer";
 
@@ -24,7 +25,6 @@ const HYPERLINK_ONLY = new RegExp(`^${HYPERLINK.source}$`);
 const LINK_TARGET = /https?:\/\/[^\s)]+/;
 const REACTION_PICKER_RENDER_MILLISECONDS = 1_000;
 const AVAILABLE = { canUse: true, isLockedByPremium: false, isLockedByPermission: false };
-const NO_TRANSLATIONS = { _: () => "" };
 
 const sizeOptions = (sizes: number[]) =>
   sizes.map((size) => ({ label: `${size}px`, value: String(size) }));
@@ -140,19 +140,20 @@ const reactionPickerOpen = () =>
   Date.now() - reactionPickerRenderedAt < REACTION_PICKER_RENDER_MILLISECONDS;
 
 function canUseEmoji(emoji: FluxerEmoji, channel: FluxerChannel | null): boolean {
-  const check = checkEmojiAvailability();
-  return !check || withNativeRules(() => check(NO_TRANSLATIONS, emoji, channel, null).canUse);
+  return withNativeRules(
+    () => checkEmojiAvailability()!(translations()!, emoji, channel, null).canUse,
+  );
 }
 
 function canUseSticker(sticker: FluxerSticker, channel: FluxerChannel | null): boolean {
-  const check = checkStickerAvailability();
-  return !check || withNativeRules(() => check(NO_TRANSLATIONS, sticker, channel).canUse);
+  return withNativeRules(
+    () => checkStickerAvailability()!(translations()!, sticker, channel).canUse,
+  );
 }
 
 function canEmbedLinks(channel: FluxerChannel | null): boolean {
   if (!channel || channel.isPrivate()) return true;
-  const flags = PermissionFlags();
-  return !flags || (Stores.Permission()?.can(flags.EMBED_LINKS, channel) ?? true);
+  return Stores.Permission()!.can(PermissionFlags()!.EMBED_LINKS, channel);
 }
 
 const wordBoundary = (text: string, offset: number) =>

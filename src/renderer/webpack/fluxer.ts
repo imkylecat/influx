@@ -1,8 +1,7 @@
 export interface FluxerUser {
   id: string;
   username: string;
-  discriminator?: string;
-  tag?: string;
+  tag: string;
   bot?: boolean;
   system?: boolean;
   flags: number;

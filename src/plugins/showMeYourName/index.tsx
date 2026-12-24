@@ -21,14 +21,6 @@ const settings = definePluginSettings({
   },
 });
 
-function label(author: FluxerUser): string {
-  const { username, discriminator } = author;
-  const hasDiscriminator = discriminator && discriminator !== "0";
-  return settings.store.format === "tag" && hasDiscriminator
-    ? (author.tag ?? `${username}#${discriminator}`)
-    : username;
-}
-
 export default definePlugin({
   name: "ShowMeYourName",
   description: "Shows usernames next to display names and nicknames in chat.",
@@ -61,7 +53,7 @@ export default definePlugin({
 
     return (
       <span className={nativeClasses("Message.module__messageTimestamp___")}>
-        ({formatName(label(author))})
+        ({formatName(settings.store.format === "tag" ? author.tag : author.username)})
       </span>
     );
   },

@@ -38,7 +38,7 @@ export function parseOverrides(text: string): Map<string, Overrides> {
     const [, id, rest] = match;
     const target = overrides.get(id) ?? { add: [], remove: [] };
     for (const token of rest.trim().split(/[\s,]+/)) {
-      const name = token.slice(1).trim().toUpperCase();
+      const name = token.slice(1).toUpperCase();
       if (!name) continue;
       if (token[0] === "+") target.add.push(name);
       else if (token[0] === "-") target.remove.push(name);
@@ -75,7 +75,7 @@ function overridesFor(text: string, id: string | undefined) {
     cache.clear();
     cache.set(text, (parsed = parseOverrides(text)));
   }
-  return parsed.get(String(id));
+  return parsed.get(id);
 }
 
 const flagBit = (name: string) => UserFlags()?.[name] ?? (/^\d+$/.test(name) ? Number(name) : 0);

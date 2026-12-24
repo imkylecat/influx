@@ -62,7 +62,7 @@ describe("RelationshipNotifier while away", () => {
       ],
     );
     assert.equal(
-      describeRemoval({ kind: "group", id: "c5", name: null }, false),
+      describeRemoval({ kind: "group", name: null }, false),
       "You're no longer in a group chat.",
     );
   });

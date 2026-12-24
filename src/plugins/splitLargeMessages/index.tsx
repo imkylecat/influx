@@ -22,8 +22,8 @@ export function splitMessage(content: string, limit: number): string[] {
   while (content.length > limit) {
     let boundary = limit;
     if (
-      /[\uD800-\uDBFF]/.test(content[boundary - 1]!) &&
-      /[\uDC00-\uDFFF]/.test(content[boundary]!)
+      /[\uD800-\uDBFF]/.test(content[boundary - 1]) &&
+      /[\uDC00-\uDFFF]/.test(content[boundary])
     ) {
       boundary--;
     }
@@ -61,7 +61,7 @@ function onMessageCreate(message: { channel_id: string; author?: { id: string } 
   cancel(message.channel_id);
   const [content, ...remaining] = next.remaining;
   setTimeout(() => {
-    if (!next.send(content!)) {
+    if (!next.send(content)) {
       showToast("error", "Could not send the rest of your message.");
       return;
     }
@@ -107,7 +107,7 @@ export default definePlugin({
         const limit = Stores.Limits()?.getMaxMessageLength();
         if (!limit || content.length <= limit) return send(content, ...rest);
         const [first, ...remaining] = splitMessage(content, limit);
-        if (!send(first!, ...rest)) return false;
+        if (!send(first, ...rest)) return false;
         sendAfterNext(channelId, send, remaining);
         return true;
       };

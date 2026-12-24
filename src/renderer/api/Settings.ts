@@ -99,9 +99,7 @@ type OptionValues<D extends Record<string, OptionDefinition>> = {
   -readonly [K in keyof D]: OptionValue<D[K]>;
 };
 
-export interface PluginSettings<
-  D extends Record<string, OptionDefinition> = Record<string, OptionDefinition>,
-> {
+export interface PluginSettings<D extends Record<string, OptionDefinition>> {
   readonly definitions: D;
   readonly store: OptionValues<D>;
   pluginName?: string;

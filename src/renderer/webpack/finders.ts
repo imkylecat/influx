@@ -6,7 +6,7 @@ import type { ModuleId, WebpackModule } from "./types";
 
 const logger = new Logger("Finders");
 
-export type Filter = (value: any) => boolean;
+type Filter = (value: any) => boolean;
 
 const PROBE_PROPERTY = "__influxProbe__";
 const answersEverything = (value: any): boolean => value[PROBE_PROPERTY] !== undefined;

@@ -40,7 +40,6 @@ const settings = definePluginSettings({
 });
 
 interface MessageLink {
-  url: string;
   scope: string;
   channelId: string;
   messageId: string;
@@ -59,7 +58,7 @@ function parseLinks(content: string): MessageLink[] {
   if (!parse) return [];
   for (const [url] of content.matchAll(MESSAGE_LINK)) {
     const link = parse(url);
-    if (link) links.set(link.messageId, { url, ...link });
+    if (link) links.set(link.messageId, link);
   }
   return [...links.values()];
 }

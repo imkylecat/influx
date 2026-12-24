@@ -22,7 +22,7 @@
   },
   "overrides": [
     {
-      "files": ["**/*.test.ts", "src/renderer/patcher/testing.ts"],
+      "files": ["src/renderer/patcher/testing.ts"],
       "rules": {
         "typescript/no-implied-eval": "off"
       }

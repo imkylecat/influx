@@ -155,7 +155,6 @@ export const Stores = {
   Presence: lazy<{
     getStatus(userId: string): string;
     isMobile(userId: string): boolean;
-    subscribeToUserStatus(userId: string, listener: () => void): () => void;
   }>(() => findByProperties("getStatus", "isMobile", "subscribeToUserStatus")),
   MemberList: lazy<{
     lists: Record<
@@ -230,7 +229,6 @@ export function observer<P extends object>(component: FunctionComponent<P>): Fun
 }
 
 export const observable = lazy<{
-  map<K, V>(entries?: undefined, options?: { deep?: boolean }): Map<K, V>;
   box<T>(value: T): { get(): T; set(value: T): void };
   array<T>(values: T[], options?: { deep?: boolean }): T[];
 }>(() => findByProperties("box", "map", "array"));
@@ -253,10 +251,10 @@ export const nativeClasses = (...prefixes: string[]): string =>
   prefixes.map(findClassName).filter(Boolean).join(" ");
 
 export const RestClient = lazy<{
-  get<T = unknown>(path: string): Promise<{ ok: boolean; status: number; body: T }>;
+  get(path: string): Promise<{ ok: boolean; body: unknown }>;
 }>(() => findByProperties("installAuth", "hasAuthorization", "get"));
 
-export const MessageRecord = lazy<new (wire: unknown, options?: object) => FluxerMessage>(() =>
+export const MessageRecord = lazy<new (wire: unknown) => FluxerMessage>(() =>
   findByCode("this.editedTimestamp=e.edited_timestamp"),
 );
 

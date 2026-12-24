@@ -158,14 +158,12 @@ function FolderSidebar({ folders }: { folders: OpenFolder[] }) {
       data-open={folders.length > 0}
       data-animate={sidebarAnimation}
     >
-      {
-        <Components.Scroller
-          className={nativeClasses("GuildsLayout.module__guildListScrollContainer___")}
-          showTrack={false}
-        >
-          {content}
-        </Components.Scroller>
-      }
+      <Components.Scroller
+        className={nativeClasses("GuildsLayout.module__guildListScrollContainer___")}
+        showTrack={false}
+      >
+        {content}
+      </Components.Scroller>
     </nav>
   );
 }

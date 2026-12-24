@@ -15,8 +15,8 @@ export interface Snapshot {
 }
 
 export type Removal =
-  | { kind: "friend" | "incomingRequest" | "outgoingRequest"; id: string; name: string }
-  | { kind: "guild" | "group"; id: string; name: string | null };
+  | { kind: "friend" | "incomingRequest" | "outgoingRequest"; name: string }
+  | { kind: "guild" | "group"; name: string | null };
 
 export function relationshipName(wire: RelationshipWire, fallback?: string): string {
   const username = wire.user?.username;
@@ -70,24 +70,24 @@ const REMOVAL_KINDS: Record<number, Exclude<Removal["kind"], "guild"> | undefine
   4: "outgoingRequest",
 };
 
-export function relationshipRemoval(id: string, known: KnownRelationship): Removal | null {
+export function relationshipRemoval(known: KnownRelationship): Removal | null {
   const kind = REMOVAL_KINDS[known.type];
-  return kind ? { kind, id, name: known.name } : null;
+  return kind ? { kind, name: known.name } : null;
 }
 
 export function diffSnapshots(previous: Snapshot, next: Snapshot): Removal[] {
   const removals: Removal[] = [];
   for (const [id, known] of Object.entries(previous.relationships)) {
     if (next.relationships[id]) continue;
-    const removal = relationshipRemoval(id, known);
+    const removal = relationshipRemoval(known);
     if (removal) removals.push(removal);
   }
   for (const [id, name] of Object.entries(previous.guilds)) {
-    if (!(id in next.guilds)) removals.push({ kind: "guild", id, name });
+    if (!(id in next.guilds)) removals.push({ kind: "guild", name });
   }
   if (!next.groups) return removals;
   for (const [id, name] of Object.entries(previous.groups ?? {})) {
-    if (!(id in next.groups)) removals.push({ kind: "group", id, name });
+    if (!(id in next.groups)) removals.push({ kind: "group", name });
   }
   return removals;
 }

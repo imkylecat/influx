@@ -140,7 +140,7 @@ function onRelationshipRemove(data: { id: string }): void {
     saveSnapshot();
   }
   if (!known || consumeSelfAction(data.id)) return;
-  const removal = relationshipRemoval(data.id, known);
+  const removal = relationshipRemoval(known);
   if (removal) report(removal, false);
 }
 
@@ -161,7 +161,7 @@ function onGuildDelete(data: { id: string; unavailable?: boolean }): void {
     saveSnapshot();
   }
   if (consumeSelfAction(data.id)) return;
-  report({ kind: "guild", id: data.id, name }, false);
+  report({ kind: "guild", name }, false);
 }
 
 function onGroupChange(data: ChannelWire): void {
@@ -178,7 +178,7 @@ function onGroupDelete(data: ChannelWire): void {
     saveSnapshot();
   }
   if (consumeSelfAction(data.id)) return;
-  report({ kind: "group", id: data.id, name }, false);
+  report({ kind: "group", name }, false);
 }
 
 const LISTENERS: Record<string, (data: any) => void> = {

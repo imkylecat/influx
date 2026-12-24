@@ -10,7 +10,6 @@ interface Notice {
 }
 
 interface NagbarItem {
-  type: unknown;
   influxBanner?: ReactNode;
 }
 
@@ -98,7 +97,8 @@ function Banner({ isMobile }: { isMobile: boolean }) {
 
 export function withBanner<T extends NagbarItem>(items: T[], isMobile: boolean): T[] {
   if (!nagbarFound() || !hasNotices()) return items;
-  const banner = { type: "influx_relationship_notifier" } as unknown as T;
-  banner.influxBanner = <Banner key="influx-relationship-notifier" isMobile={isMobile} />;
-  return [banner, ...items];
+  return [
+    { influxBanner: <Banner key="influx-relationship-notifier" isMobile={isMobile} /> } as T,
+    ...items,
+  ];
 }

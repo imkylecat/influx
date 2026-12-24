@@ -32,14 +32,12 @@ export interface FluxerGuild {
 
 export interface FluxerEmoji {
   id?: string;
-  guildId?: string;
   name: string;
   animated?: boolean;
 }
 
 export interface FluxerSticker {
   id: string;
-  guildId: string;
   name: string;
   animated: boolean;
 }
@@ -55,8 +53,6 @@ export interface FluxerMessage {
   state: string;
   timestamp: Date;
   editedTimestamp: Date | null;
-  blocked?: boolean;
-  referencedMessage?: FluxerMessage | null;
   withUpdates(updates: Partial<FluxerMessage>): FluxerMessage;
   toJSON(): MessageWire;
 }

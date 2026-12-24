@@ -30,12 +30,11 @@ const ChatBarButton = withErrorBoundary(
     const silent = isSilent(channelId);
     const KeyboardIcon = findIcon("KeyboardIcon");
     if (!KeyboardIcon) return null;
-    const state = silent ? "on" : active ? "off in this channel" : "off";
     return (
       <Components.TextareaButton
         icon={KeyboardIcon}
         iconProps={silent ? { weight: "fill" } : undefined}
-        label={`Silent typing: ${state}`}
+        label={`Silent typing: ${silent ? "on" : active ? "off in this channel" : "off"}`}
         isSelected={silent}
         onClick={() => {
           settings.store.active = !active;
@@ -66,8 +65,7 @@ export default definePlugin({
           /(\(0,(\i)\.jsxs\)\("div",\{[^{}]*?"data-flx":"channel\.textarea\.textarea-buttons\.button-container-dense",children:\[)(!\i&&\i&&)/,
         replace: (_, head: string, jsx: string, guard: string, offset: number, code: string) => {
           const props = code.lastIndexOf("channelId:", offset);
-          const channelId = /^channelId:([\w$]+)/.exec(code.slice(props, props + 40))?.[1];
-          return `${head}${guard}(0,${jsx}.jsx)($self.ChatBarButton,{channelId:${channelId}}),${guard}`;
+          return `${head}${guard}(0,${jsx}.jsx)($self.ChatBarButton,{channelId:${/^channelId:([\w$]+)/.exec(code.slice(props, props + 40))?.[1]}}),${guard}`;
         },
       },
     },

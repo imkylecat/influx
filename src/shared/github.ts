@@ -1,4 +1,4 @@
-import { compareVersions, LATEST_RELEASE_API, RELEASES_URL } from "./version";
+import { compareVersions, INFLUX_REPOSITORY, RELEASES_URL } from "./version";
 
 export type Fetch = (url: string, init?: { headers?: Record<string, string> }) => Promise<Response>;
 
@@ -17,9 +17,12 @@ export class NoReleaseError extends Error {
 export const USER_AGENT = "Influx-Updater";
 
 export async function fetchLatestRelease(fetchImplementation: Fetch = fetch): Promise<Release> {
-  const response = await fetchImplementation(LATEST_RELEASE_API, {
-    headers: { Accept: "application/vnd.github+json", "User-Agent": USER_AGENT },
-  });
+  const response = await fetchImplementation(
+    `https://api.github.com/repos/${INFLUX_REPOSITORY}/releases/latest`,
+    {
+      headers: { Accept: "application/vnd.github+json", "User-Agent": USER_AGENT },
+    },
+  );
   if (response.status === 404) throw new NoReleaseError();
   if (!response.ok) throw new Error(`GitHub returned ${response.status} for the latest release`);
   const release = (await response.json()) as {
@@ -52,10 +55,12 @@ export async function checkLatestRelease(
       available: compareVersions(release.version, installedVersion) > 0,
     };
   } catch (error) {
-    const message =
-      error instanceof NoReleaseError
-        ? error.message
-        : `Couldn't check for updates: ${String(error)}`;
-    return { ok: false, error: message };
+    return {
+      ok: false,
+      error:
+        error instanceof NoReleaseError
+          ? error.message
+          : `Couldn't check for updates: ${String(error)}`,
+    };
   }
 }

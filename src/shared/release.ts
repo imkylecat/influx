@@ -44,8 +44,7 @@ export async function downloadDesktopRelease(
     if (!url) throw new Error(`Release ${release.version} is missing ${assetName}`);
     const data = await download(fetchImplementation, url);
     const expected = checksums.get(assetName);
-    const actual = createHash("sha256").update(data).digest("hex");
-    if (!expected || expected !== actual)
+    if (!expected || expected !== createHash("sha256").update(data).digest("hex"))
       throw new Error(`Checksum mismatch for ${assetName}; not installing`);
     files.set(localName, data);
   }

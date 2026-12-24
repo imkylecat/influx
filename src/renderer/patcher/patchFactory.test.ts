@@ -69,8 +69,7 @@ describe("patchFactory", () => {
         ],
       },
     ];
-    const patched = patchFactory(1, typingModule, pending, logger);
-    assert.equal(patched, typingModule);
+    assert.equal(patchFactory(1, typingModule, pending, logger), typingModule);
     assert.equal(errors.length, 1);
     assert.equal(pending.length, 1, "failed patch stays pending for other modules");
   });
@@ -107,20 +106,28 @@ describe("patchFactory", () => {
   });
 
   it("rolls back a patch that produces invalid code but keeps earlier good ones", () => {
-    const pending: Patch[] = [
-      {
-        plugin: "Good",
-        find: "postTyping",
-        replacement: { match: "this.sent=[]", replace: 'this.sent=["good"]' },
-      },
-      {
-        plugin: "Bad",
-        find: "postTyping",
-        replacement: { match: "class r{", replace: "class r{{{" },
-      },
-    ];
-    const sender = run(patchFactory(1, typingModule, pending, logger));
-    assert.deepEqual(sender.sent, ["good"]);
+    assert.deepEqual(
+      run(
+        patchFactory(
+          1,
+          typingModule,
+          [
+            {
+              plugin: "Good",
+              find: "postTyping",
+              replacement: { match: "this.sent=[]", replace: 'this.sent=["good"]' },
+            },
+            {
+              plugin: "Bad",
+              find: "postTyping",
+              replacement: { match: "class r{", replace: "class r{{{" },
+            },
+          ],
+          logger,
+        ),
+      ).sent,
+      ["good"],
+    );
     assert.equal(errors.length, 1);
     assert.match(String(errors[0][0]), /Bad failed/);
   });

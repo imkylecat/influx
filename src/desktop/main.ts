@@ -50,15 +50,17 @@ void app.whenReady().then(() => {
     filePath: path.join(INFLUX_DIRECTORY, "preload.js"),
   });
 
-  const urls = FLUXER_APP_ORIGINS.map((origin) => `${origin}/*`);
-  session.defaultSession.webRequest.onHeadersReceived({ urls }, ({ responseHeaders }, respond) => {
-    for (const name of Object.keys(responseHeaders ?? {})) {
-      if (name.toLowerCase() === "content-security-policy") {
-        responseHeaders![name] = responseHeaders![name].map(allowEval);
+  session.defaultSession.webRequest.onHeadersReceived(
+    { urls: FLUXER_APP_ORIGINS.map((origin) => `${origin}/*`) },
+    ({ responseHeaders }, respond) => {
+      for (const name of Object.keys(responseHeaders ?? {})) {
+        if (name.toLowerCase() === "content-security-policy") {
+          responseHeaders![name] = responseHeaders![name].map(allowEval);
+        }
       }
-    }
-    respond({ responseHeaders });
-  });
+      respond({ responseHeaders });
+    },
+  );
 });
 
 import(pathToFileURL(fluxerMain).href).catch((error) => {

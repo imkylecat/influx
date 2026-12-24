@@ -32,11 +32,13 @@ describe("ForceDeveloperMode staff", () => {
       ...common,
       Stores: { ...common.Stores, Users: () => ({ currentUserId: "1" }) },
     }));
-    const userModule = compile(
-      "function(e,t,n){e.exports=class{constructor(e){this.id=e.id;this._isStaff=e.is_staff;this.flags=0}" +
-        "isStaff(){return this._isStaff??(this.flags&1)!=0}}}",
+    const User = runPatched(
+      pendingFor(forceDeveloperMode),
+      compile(
+        "function(e,t,n){e.exports=class{constructor(e){this.id=e.id;this._isStaff=e.is_staff;this.flags=0}" +
+          "isStaff(){return this._isStaff??(this.flags&1)!=0}}}",
+      ),
     );
-    const User = runPatched(pendingFor(forceDeveloperMode), userModule);
     const store = forceDeveloperMode.settings.store as Record<string, unknown>;
 
     store.forceStaff = false;

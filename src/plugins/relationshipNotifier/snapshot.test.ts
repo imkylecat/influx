@@ -36,21 +36,23 @@ describe("RelationshipNotifier while away", () => {
         { id: "g4", visiting: true, properties: { name: "Preview" } },
       ],
     });
-    const after = snapshotFromReady(
-      {
-        relationships: [
-          { id: "2", type: 1, user: { username: "sam" } },
-          { id: "4", type: 2, user: { username: "jo" } },
-        ],
-        guilds: [
-          { id: "g1", properties: { name: "Kept" } },
-          { id: "g3", unavailable: true },
-        ],
-      },
-      before,
-    );
     assert.deepEqual(
-      diffSnapshots(before, after).map((removal) => describeRemoval(removal, true)),
+      diffSnapshots(
+        before,
+        snapshotFromReady(
+          {
+            relationships: [
+              { id: "2", type: 1, user: { username: "sam" } },
+              { id: "4", type: 2, user: { username: "jo" } },
+            ],
+            guilds: [
+              { id: "g1", properties: { name: "Kept" } },
+              { id: "g3", unavailable: true },
+            ],
+          },
+          before,
+        ),
+      ).map((removal) => describeRemoval(removal, true)),
       [
         "Alex (@alex) removed you as a friend while you were away.",
         "@kim declined your friend request while you were away.",
@@ -70,9 +72,11 @@ describe("RelationshipNotifier while away", () => {
         { id: "c4", type: 1, recipients: [{ id: "2", username: "sam" }] },
       ],
     });
-    const after = snapshotFromReady({ user, private_channels: [{ id: "c3", type: 3 }] }, before);
     assert.deepEqual(
-      diffSnapshots(before, after).map((removal) => describeRemoval(removal, true)),
+      diffSnapshots(
+        before,
+        snapshotFromReady({ user, private_channels: [{ id: "c3", type: 3 }] }, before),
+      ).map((removal) => describeRemoval(removal, true)),
       [
         "You were removed from Book club while you were away.",
         "You were removed from the group chat with Alex while you were away.",
@@ -86,9 +90,11 @@ describe("RelationshipNotifier while away", () => {
 
   it("doesn't report group chats against a snapshot saved before they were tracked", () => {
     const before = snapshotFromReady({});
-    const after = snapshotFromReady({ private_channels: [] }, before);
     assert.equal(before.groups, undefined);
-    assert.deepEqual(diffSnapshots(before, after), []);
+    assert.deepEqual(
+      diffSnapshots(before, snapshotFromReady({ private_channels: [] }, before)),
+      [],
+    );
     assert.deepEqual(diffSnapshots({ ...before, groups: { c1: "Gone" } }, before), []);
   });
 

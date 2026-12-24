@@ -17,7 +17,6 @@ export const HONEYPOT_CHANNEL_IDS: readonly string[] = [
   "1513407003270057984",
   "1545829681800949760",
 ];
-const logger = new Logger("SendConfirmation");
 
 const settings = definePluginSettings({
   blockHoneypotChannels: {
@@ -47,11 +46,14 @@ export function sendPolicy(channelId: string): "block" | "confirm" | "allow" {
   if (settings.store.blockHoneypotChannels && HONEYPOT_CHANNEL_IDS.includes(channelId)) {
     return "block";
   }
-  const { confirmAll, confirmChannels, confirmServers } = settings.store;
-  if (confirmAll || idListIncludes(confirmChannels, channelId)) return "confirm";
+  if (settings.store.confirmAll || idListIncludes(settings.store.confirmChannels, channelId)) {
+    return "confirm";
+  }
+  const { confirmServers } = settings.store;
   if (!confirmServers) return "allow";
-  const serverId = Stores.Channels()?.getChannel(channelId)?.guildId;
-  return idListIncludes(confirmServers, serverId) ? "confirm" : "allow";
+  return idListIncludes(confirmServers, Stores.Channels()?.getChannel(channelId)?.guildId)
+    ? "confirm"
+    : "allow";
 }
 
 function Confirmation({
@@ -64,11 +66,10 @@ function Confirmation({
   React.useEffect(() => () => finish(false), [finish]);
   const channel = Stores.Channels()?.getChannel(channelId);
   const name = channel && channelDisplayName()?.(channel);
-  const destination = name ? `${channel.isPrivate() ? "" : "#"}${name}` : `channel ${channelId}`;
   return (
     <Components.ConfirmModal
       title="Send message?"
-      description={`Send this message to ${destination}? Canceling leaves it unsent.`}
+      description={`Send this message to ${name ? `${channel.isPrivate() ? "" : "#"}${name}` : `channel ${channelId}`}? Canceling leaves it unsent.`}
       primaryText="Send"
       secondaryText="Cancel"
       onPrimary={() => finish(true)}
@@ -117,19 +118,22 @@ export default definePlugin({
     }
     const key = `influx-send-confirmation:${channelId}:${nonce}`;
     if (Stores.Modal()?.hasModal(key)) return false;
-    const confirmed = await new Promise<boolean>((finish) => {
-      try {
-        modals.pushWithKey(
-          modals.modal(() => <Confirmation channelId={channelId} finish={finish} />),
-          key,
-        );
-      } catch (error) {
-        finish(false);
-        logger.error("Couldn't open send confirmation", error);
-        showToast("error", "Couldn't open send confirmation. Your message was not sent.");
-      }
-    });
-    return confirmed && Stores.Users()?.currentUserId === accountId && !this.blocked(channelId);
+    return (
+      (await new Promise<boolean>((finish) => {
+        try {
+          modals.pushWithKey(
+            modals.modal(() => <Confirmation channelId={channelId} finish={finish} />),
+            key,
+          );
+        } catch (error) {
+          finish(false);
+          new Logger("SendConfirmation").error("Couldn't open send confirmation", error);
+          showToast("error", "Couldn't open send confirmation. Your message was not sent.");
+        }
+      })) &&
+      Stores.Users()?.currentUserId === accountId &&
+      !this.blocked(channelId)
+    );
   },
 
   stop() {

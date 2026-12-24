@@ -35,16 +35,19 @@ describe("UserMessagesPronouns", () => {
   });
 
   it("refreshes the profiles Fluxer drops", () => {
-    const code =
-      "function(e,t,n){e.exports=new class{handleProfileInvalidate(e,t){this.calls.push('invalidate')}" +
-      'handleProfileCreate(e){if(!e.userId)return void this.logger.warn("Attempted to set invalid profile:",e)}' +
-      "handleProfilesClear(){this.calls.push('clear')}calls=[]}}";
     const calls: unknown[][] = [];
     const refreshProfiles = spyOn(userMessagesPronouns, "refreshProfiles").mockImplementation(
       (...values: unknown[]) => void calls.push(values),
     );
     try {
-      const store = runPatched(pendingFor(userMessagesPronouns).slice(2), compile(code));
+      const store = runPatched(
+        pendingFor(userMessagesPronouns).slice(2),
+        compile(
+          "function(e,t,n){e.exports=new class{handleProfileInvalidate(e,t){this.calls.push('invalidate')}" +
+            'handleProfileCreate(e){if(!e.userId)return void this.logger.warn("Attempted to set invalid profile:",e)}' +
+            "handleProfilesClear(){this.calls.push('clear')}calls=[]}}",
+        ),
+      );
       store.handleProfileInvalidate("7", "5");
       store.handleProfilesClear();
       assert.deepEqual(calls, [["7"], []]);

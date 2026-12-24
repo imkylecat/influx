@@ -1,8 +1,6 @@
 import { Logger } from "../utils/Logger";
 import type { Patch } from "../webpack/types";
 
-const logger = new Logger("Gateway");
-
 export type GatewayHandler = (data: any, context: unknown) => void;
 type GatewayListener = (data: any) => void;
 
@@ -31,7 +29,7 @@ export function hookGatewayEvents(registry: Map<string, GatewayHandler>): void {
         try {
           listener(data);
         } catch (error) {
-          logger.error(`${plugin} failed on ${event}`, error);
+          new Logger("Gateway").error(`${plugin} failed on ${event}`, error);
         }
       }
       original(data, context);

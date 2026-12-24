@@ -37,12 +37,14 @@ describe("Gateway", () => {
   });
 
   it("hooks Fluxer's handler registry once it is filled", () => {
-    const registryModule = compile(
-      'function(e){let t=new Map;t.set("READY",()=>{}),t.set("SESSIONS_REPLACE",()=>{}),e.exports=t}',
-    );
     errors.length = 0;
     (globalThis as any).Influx = { Gateway };
-    const registry = runPatched([Gateway.gatewayPatch], registryModule);
+    const registry = runPatched(
+      [Gateway.gatewayPatch],
+      compile(
+        'function(e){let t=new Map;t.set("READY",()=>{}),t.set("SESSIONS_REPLACE",()=>{}),e.exports=t}',
+      ),
+    );
     const seen: unknown[] = [];
     const stop = onGatewayEvents("Test", { READY: (data) => seen.push(data) });
     registry.get("READY")("ready", "context");

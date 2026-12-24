@@ -34,17 +34,16 @@ const settings = definePluginSettings({
   },
 });
 
-const DOUBLE_CLICK_MILLISECONDS = 250;
-
 const subscribe = (onChange: () => void) => Stores.MediaEngine()!.subscribe(onChange);
 
 function channelUsers(channel: FluxerChannel): FluxerUser[] {
-  const connections = Stores.MediaEngine()!.getAllVoiceStatesInChannel(
-    channel.guildId ?? "@me",
-    channel.id,
-  );
-  const userIds = new Set(Object.values(connections).map((voiceState) => voiceState.user_id));
-  return [...userIds]
+  return [
+    ...new Set(
+      Object.values(
+        Stores.MediaEngine()!.getAllVoiceStatesInChannel(channel.guildId ?? "@me", channel.id),
+      ).map((voiceState) => voiceState.user_id),
+    ),
+  ]
     .map((userId) => Stores.Users()?.getUser(userId))
     .filter((user) => user !== undefined);
 }
@@ -107,13 +106,16 @@ const VoiceChannelIndicator = withErrorBoundary(
       subscribe,
       () => userId && Stores.VoiceStates()?.getCurrentUserVoiceState(null, userId),
     );
-    const shown = isProfile
-      ? settings.store.showInUserProfileModal
-      : isMessage
-        ? settings.store.showInMessages
-        : settings.store.showInMemberList;
     const channel = voiceState && Stores.Channels()?.getChannel(voiceState.channel_id);
-    if (!shown || !channel) return null;
+    if (
+      !(isProfile
+        ? settings.store.showInUserProfileModal
+        : isMessage
+          ? settings.store.showInMessages
+          : settings.store.showInMemberList) ||
+      !channel
+    )
+      return null;
 
     const permission = Stores.Permission();
     const flags = PermissionFlags();
@@ -121,7 +123,6 @@ const VoiceChannelIndicator = withErrorBoundary(
     const isDirectMessage = channel.isPrivate();
     if (!isDirectMessage && !permission.can(flags.VIEW_CHANNEL, channel)) return null;
     const isLocked = !isDirectMessage && !permission.can(flags.CONNECT, channel);
-    const isMuted = voiceState.mute || voiceState.self_mute;
     const isDeaf = voiceState.deaf || voiceState.self_deaf;
 
     function onClick(event: MouseEvent) {
@@ -144,14 +145,16 @@ const VoiceChannelIndicator = withErrorBoundary(
           setTimeout(() => {
             openChannel()?.(channel.guildId ?? "@me", channel.id);
             clickTimers.delete(channel.id);
-          }, DOUBLE_CLICK_MILLISECONDS),
+          }, 250),
         );
       }
     }
 
     const SpeakerIcon = findIcon("SpeakerHighIcon");
-    const StateIcon = findIcon(isDeaf ? "SpeakerSlashIcon" : "MicrophoneSlashIcon");
-    const Icon = isDeaf || isMuted ? StateIcon : SpeakerIcon;
+    const Icon =
+      isDeaf || voiceState.mute || voiceState.self_mute
+        ? findIcon(isDeaf ? "SpeakerSlashIcon" : "MicrophoneSlashIcon")
+        : SpeakerIcon;
     if (!Icon || !SpeakerIcon) return null;
 
     const speaker = (size: string) =>
@@ -171,22 +174,25 @@ const VoiceChannelIndicator = withErrorBoundary(
       );
     }
 
-    const button = (
-      <Components.FocusRing offset={-2}>
-        <button
-          type="button"
-          className={nativeClasses(
-            "UserProfileBadges.module__editButton___",
-            isMessage ? "Message.module__userTagOffset___" : "MemberListItem.module__ownerIcon___",
-          )}
-          aria-label="In voice chat"
-          onClick={onClick}
-        >
-          {icon}
-        </button>
-      </Components.FocusRing>
+    return (
+      <Components.Tooltip text={tooltip}>
+        <Components.FocusRing offset={-2}>
+          <button
+            type="button"
+            className={nativeClasses(
+              "UserProfileBadges.module__editButton___",
+              isMessage
+                ? "Message.module__userTagOffset___"
+                : "MemberListItem.module__ownerIcon___",
+            )}
+            aria-label="In voice chat"
+            onClick={onClick}
+          >
+            {icon}
+          </button>
+        </Components.FocusRing>
+      </Components.Tooltip>
     );
-    return <Components.Tooltip text={tooltip}>{button}</Components.Tooltip>;
   },
 );
 
@@ -243,8 +249,7 @@ export default definePlugin({
           code: string,
         ) => {
           const props = code.lastIndexOf(",relationshipType:", offset);
-          const userId = /\{userId:([\w$]+)$/.exec(code.slice(props - 40, props))?.[1];
-          return `children:[(0,${jsx}.jsx)($self.VoiceChannelIndicator,{userId:${userId},ActionButton:${button}}),${actions}]`;
+          return `children:[(0,${jsx}.jsx)($self.VoiceChannelIndicator,{userId:${/\{userId:([\w$]+)$/.exec(code.slice(props - 40, props))?.[1]},ActionButton:${button}}),${actions}]`;
         },
       },
     },

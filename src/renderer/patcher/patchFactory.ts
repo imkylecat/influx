@@ -1,7 +1,5 @@
 import type { ModuleFactory, ModuleId, Patch, PatchReplacement } from "../webpack/types";
 
-const IDENTIFIER = String.raw`(?:[A-Za-z_$][\w$]*)`;
-
 const canonicalized = new WeakMap<RegExp, RegExp>();
 
 export function canonicalizeMatch<T extends string | RegExp>(match: T): T;
@@ -9,7 +7,10 @@ export function canonicalizeMatch(match: string | RegExp): string | RegExp {
   if (typeof match === "string") return match;
   let canonical = canonicalized.get(match);
   if (!canonical) {
-    canonical = new RegExp(match.source.replace(/(?<!\\)\\i/g, IDENTIFIER), match.flags);
+    canonical = new RegExp(
+      match.source.replace(/(?<!\\)\\i/g, String.raw`(?:[A-Za-z_$][\w$]*)`),
+      match.flags,
+    );
     canonicalized.set(match, canonical);
   }
   canonical.lastIndex = 0;
@@ -30,11 +31,6 @@ function canonicalizeReplace(
 function matchesFind(code: string, find: string | RegExp): boolean {
   return typeof find === "string" ? code.includes(find) : canonicalizeMatch(find).test(code);
 }
-
-const evaluateFactory = (code: string, id: ModuleId, plugins: string[]): ModuleFactory =>
-  (0, eval)(
-    `// Influx patched module ${id} (${plugins.join(", ")})\n0,${code.replace(/^\d+(?=\()/, "function")}\n//# sourceURL=InfluxPatched/${id}`,
-  );
 
 interface PatchLogger {
   error(...values: unknown[]): void;
@@ -59,8 +55,9 @@ export function patchFactory(
 
     let candidate = code;
     let failure: string | undefined;
-    const replacements = Array.isArray(patch.replacement) ? patch.replacement : [patch.replacement];
-    for (const { match, replace } of replacements) {
+    for (const { match, replace } of Array.isArray(patch.replacement)
+      ? patch.replacement
+      : [patch.replacement]) {
       const next = candidate.replace(
         canonicalizeMatch(match) as RegExp,
         canonicalizeReplace(replace, patch.plugin) as string,
@@ -74,7 +71,9 @@ export function patchFactory(
 
     if (failure === undefined) {
       try {
-        compiled = evaluateFactory(candidate, id, [...appliedBy, patch.plugin]);
+        compiled = (0, eval)(
+          `// Influx patched module ${id} (${[...appliedBy, patch.plugin].join(", ")})\n0,${candidate.replace(/^\d+(?=\()/, "function")}\n//# sourceURL=InfluxPatched/${id}`,
+        );
       } catch (error) {
         failure = `patched code failed to compile: ${String(error)}`;
       }

@@ -1,8 +1,6 @@
 import { ChannelTypes, RelationshipTypes } from "@webpack/common";
 import type { ChannelWire, GuildWire, ReadyPayload, RelationshipWire } from "@webpack/fluxer";
 
-const MAXIMUM_NAMED_MEMBERS = 4;
-
 interface KnownRelationship {
   type: number;
   name: string;
@@ -39,7 +37,7 @@ export function groupName(wire: ChannelWire, accountId: string | null | undefine
     .filter((user) => user.id !== accountId)
     .map((user) => user.global_name || user.username)
     .filter(Boolean);
-  if (!members.length || members.length > MAXIMUM_NAMED_MEMBERS) return null;
+  if (!members.length || members.length > 4) return null;
   return `the group chat with ${members.join(", ")}`;
 }
 

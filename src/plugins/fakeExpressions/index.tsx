@@ -17,14 +17,8 @@ import type { FluxerChannel, FluxerEmoji, FluxerSticker } from "@webpack/fluxer"
 
 const logger = new Logger("FakeExpressions");
 
-const EMOJI_SIZES = [32, 48, 56, 64, 96, 128, 160, 256, 512];
-const STICKER_SIZES = [128, 160, 256, 320, 512];
-const EMOJI_MARKDOWN = /(?<!\\)<a?:(?:\w+):(\d+)>/gi;
 const HYPERLINK = /\[.+?\]\((https?:\/\/.+?)\)/;
 const HYPERLINK_ONLY = new RegExp(`^${HYPERLINK.source}$`);
-const LINK_TARGET = /https?:\/\/[^\s)]+/;
-const REACTION_PICKER_RENDER_MILLISECONDS = 1_000;
-const AVAILABLE = { canUse: true, isLockedByPremium: false, isLockedByPermission: false };
 
 const sizeOptions = (sizes: number[]) =>
   sizes.map((size) => ({ label: `${size}px`, value: String(size) }));
@@ -39,7 +33,7 @@ const settings = definePluginSettings({
   emojiSize: {
     type: "select",
     description: "Size of the emojis when sending.",
-    options: sizeOptions(EMOJI_SIZES),
+    options: sizeOptions([32, 48, 56, 64, 96, 128, 160, 256, 512]),
     default: "48",
   },
   transformEmojis: {
@@ -55,7 +49,7 @@ const settings = definePluginSettings({
   stickerSize: {
     type: "select",
     description: "Size of the stickers when sending.",
-    options: sizeOptions(STICKER_SIZES),
+    options: sizeOptions([128, 160, 256, 320, 512]),
     default: "160",
   },
   transformStickers: {
@@ -135,10 +129,6 @@ function withNativeRules<T>(check: () => T): T {
   }
 }
 
-const reactionPickerOpen = () =>
-  reactionPickers > 0 ||
-  Date.now() - reactionPickerRenderedAt < REACTION_PICKER_RENDER_MILLISECONDS;
-
 function canUseEmoji(emoji: FluxerEmoji, channel: FluxerChannel | null): boolean {
   return withNativeRules(
     () => checkEmojiAvailability()!(translations()!, emoji, channel, null).canUse,
@@ -189,12 +179,11 @@ export function parseFakeExpression(target: string): FakeExpression | null {
 
 function replaceEmojis(content: string, channel: FluxerChannel | null): string {
   return content.replace(
-    EMOJI_MARKDOWN,
+    /(?<!\\)<a?:(?:\w+):(\d+)>/gi,
     (emojiString: string, emojiId: string, offset: number, original: string) => {
       const emoji = Stores.Emojis()?.getEmojiById(emojiId);
       if (!emoji || canUseEmoji(emoji, channel)) return emojiString;
-      const link = fakeLink("emojis", emoji, settings.store.emojiSize);
-      return `${wordBoundary(original, offset - 1)}${link}${wordBoundary(original, offset + emojiString.length)}`;
+      return `${wordBoundary(original, offset - 1)}${fakeLink("emojis", emoji, settings.store.emojiSize)}${wordBoundary(original, offset + emojiString.length)}`;
     },
   );
 }
@@ -339,7 +328,7 @@ export default definePlugin({
     },
   ],
 
-  AVAILABLE,
+  AVAILABLE: { canUse: true, isLockedByPremium: false, isLockedByPermission: false },
   withNativeRules,
 
   bypassEmoji(channel: FluxerChannel | null, guildId: string | null): boolean {
@@ -347,7 +336,8 @@ export default definePlugin({
       settings.store.enableEmojiBypass &&
       nativeChecks === 0 &&
       (channel != null || guildId != null) &&
-      !reactionPickerOpen()
+      reactionPickers === 0 &&
+      Date.now() - reactionPickerRenderedAt >= 1_000
     );
   },
 
@@ -376,8 +366,7 @@ export default definePlugin({
         message.stickers = message.stickers.filter((item) => {
           const sticker = Stores.Stickers()?.getStickerById(item.id);
           if (!sticker || canUseSticker(sticker, channel)) return true;
-          const link = fakeLink("stickers", sticker, settings.store.stickerSize);
-          message.content += `${wordBoundary(message.content, message.content.length - 1)}${link}`;
+          message.content += `${wordBoundary(message.content, message.content.length - 1)}${fakeLink("stickers", sticker, settings.store.stickerSize)}`;
           return false;
         });
       }
@@ -423,10 +412,14 @@ export default definePlugin({
             changed = true;
           } else if (fake?.kind === "emoji" && transformEmojis) {
             changed = true;
-            const name = Stores.Emojis()?.getEmojiById(fake.id)?.name ?? fake.name ?? "FakeEmoji";
             nodes.push({
               type: "Emoji",
-              kind: { kind: "Custom", name, id: fake.id, animated: fake.animated },
+              kind: {
+                kind: "Custom",
+                name: Stores.Emojis()?.getEmojiById(fake.id)?.name ?? fake.name ?? "FakeEmoji",
+                id: fake.id,
+                animated: fake.animated,
+              },
               fake: true,
             });
           } else {
@@ -458,7 +451,7 @@ export default definePlugin({
         if (!transformCompoundSentence && !item.startsWith("http") && !HYPERLINK.test(item)) {
           continue;
         }
-        const target = LINK_TARGET.exec(item)?.[0];
+        const target = /https?:\/\/[^\s)]+/.exec(item)?.[0];
         const fake = target ? parseFakeExpression(target) : null;
         if (fake?.kind !== "sticker") continue;
         const sticker = Stores.Stickers()?.getStickerById(fake.id);
@@ -478,11 +471,9 @@ export default definePlugin({
 
   shouldIgnoreEmbed(embed: { type?: string; url?: string }, message: RenderedMessage): boolean {
     try {
-      const { transformEmojis, transformStickers, transformCompoundSentence } = settings.store;
-      const contentItems = message.content.split(/\s/);
       if (
-        contentItems.length > 1 &&
-        !transformCompoundSentence &&
+        message.content.split(/\s/).length > 1 &&
+        !settings.store.transformCompoundSentence &&
         !HYPERLINK_ONLY.test(message.content)
       ) {
         return false;
@@ -490,7 +481,9 @@ export default definePlugin({
       if (embed.type !== "image" || !embed.url) return false;
       const fake = parseFakeExpression(embed.url);
       if (!fake) return false;
-      return fake.kind === "emoji" ? transformEmojis : transformStickers;
+      return fake.kind === "emoji"
+        ? settings.store.transformEmojis
+        : settings.store.transformStickers;
     } catch (error) {
       logger.error("Couldn't check an embed", error);
       return false;

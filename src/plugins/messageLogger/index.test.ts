@@ -129,9 +129,9 @@ describe("MessageLogger", () => {
         useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) => getSnapshot(),
       },
     }));
-    const props = { message: message as any, Markdown: () => null, options: {} };
-    const boundary = messageLogger.PastEdits(props) as any;
-    const [pastEdits] = boundary.props.children;
+    const [pastEdits] = (
+      messageLogger.PastEdits({ message: message as any, Markdown: () => null, options: {} }) as any
+    ).props.children;
     return pastEdits.type(pastEdits.props);
   }
 
@@ -233,22 +233,26 @@ describe("MessageLogger", () => {
   });
 
   it("tags deleted rows", () => {
-    const rowModule = compile(
-      "function(e,t,n){" +
-        'e.exports=(b,ty)=>({"data-flx-edited":null!=b.editedTimestamp?"true":void 0,"data-flx-compact":void 0,className:ty,ref:null})}',
+    const props = runPatched(
+      pendingFor(messageLogger),
+      compile(
+        "function(e,t,n){" +
+          'e.exports=(b,ty)=>({"data-flx-edited":null!=b.editedTimestamp?"true":void 0,"data-flx-compact":void 0,className:ty,ref:null})}',
+      ),
     );
-    const props = runPatched(pendingFor(messageLogger), rowModule);
     assert.equal(props(message("1", "hi"), "row")["data-influx-deleted"], undefined);
     assert.equal(props(message("1", "hi", 1 << 30), "row")["data-influx-deleted"], "true");
   });
 
   it("gives deleted messages Fluxer's failed-message text class", () => {
-    const textModule = compile(
-      "function(e,t,n){" +
-        'let U={cm:{FAILED:"FAILED"}},eM={b$:"failed"},nx={SENT:"sent"};' +
-        'e.exports=(r,F)=>{let o;r.state!==U.cm.FAILED?o=nx[r.state]:F&&(o=eM.b$);return{className:o,"data-flx":"channel.user-message.message-text--2"}}}',
+    const textProps = runPatched(
+      pendingFor(messageLogger),
+      compile(
+        "function(e,t,n){" +
+          'let U={cm:{FAILED:"FAILED"}},eM={b$:"failed"},nx={SENT:"sent"};' +
+          'e.exports=(r,F)=>{let o;r.state!==U.cm.FAILED?o=nx[r.state]:F&&(o=eM.b$);return{className:o,"data-flx":"channel.user-message.message-text--2"}}}',
+      ),
     );
-    const textProps = runPatched(pendingFor(messageLogger), textModule);
     assert.equal(textProps(message("1", "hi"), true).className, "sent");
     assert.equal(textProps(message("1", "hi", 1 << 30), true).className, "failed");
   });
@@ -283,12 +287,14 @@ describe("MessageLogger", () => {
   });
 
   it("gives deleted messages read-only permissions", () => {
-    const permissionsModule = compile(
-      "function(e,t,n){const tN={A:{isBlocked:()=>!1}},u={sC:c=>!!c.readOnly};" +
-        'function tW(e){return!1}const modal="channel.message-action-utils.request-message-pin.confirm-modal";' +
-        "e.exports=function(e,t){let n=!t.guildId,i=tN.A.isBlocked(e.author.id),a=(0,u.sC)(t),o=tW(e);return{canSendMessages:!o&&!a,canEditMessage:!a}}}",
+    const permissions = runPatched(
+      pendingFor(messageLogger),
+      compile(
+        "function(e,t,n){const tN={A:{isBlocked:()=>!1}},u={sC:c=>!!c.readOnly};" +
+          'function tW(e){return!1}const modal="channel.message-action-utils.request-message-pin.confirm-modal";' +
+          "e.exports=function(e,t){let n=!t.guildId,i=tN.A.isBlocked(e.author.id),a=(0,u.sC)(t),o=tW(e);return{canSendMessages:!o&&!a,canEditMessage:!a}}}",
+      ),
     );
-    const permissions = runPatched(pendingFor(messageLogger), permissionsModule);
     const channel = { guildId: "g" };
     assert.deepEqual(permissions(message("1", "hi"), channel), {
       canSendMessages: true,
@@ -302,12 +308,14 @@ describe("MessageLogger", () => {
   });
 
   it("keeps only local actions in a deleted message's menu", () => {
-    const groupsModule = compile(
-      'function(e,t,n){const i={jsx:(t,p)=>p},a={ul:e=>!0},m={},B={reply:"reply",copyMessageId:"message_copy_id",reportMessage:"report_message"},ea=()=>{};' +
-        'e.exports=e=>{let l=[{items:[{id:B.reply},{id:B.copyMessageId},{label:"Retry"}]}];' +
-        'return(0,a.ul)(e)&&l.push({items:[{id:B.reportMessage,icon:(0,i.jsx)(m.ll,{size:20,"data-flx":"channel.message-action-menu.groups.report-message-icon"}),label:"Report",onClick:ea,danger:!0}]}),l}}',
+    const groups = runPatched(
+      pendingFor(messageLogger),
+      compile(
+        'function(e,t,n){const i={jsx:(t,p)=>p},a={ul:e=>!0},m={},B={reply:"reply",copyMessageId:"message_copy_id",reportMessage:"report_message"},ea=()=>{};' +
+          'e.exports=e=>{let l=[{items:[{id:B.reply},{id:B.copyMessageId},{label:"Retry"}]}];' +
+          'return(0,a.ul)(e)&&l.push({items:[{id:B.reportMessage,icon:(0,i.jsx)(m.ll,{size:20,"data-flx":"channel.message-action-menu.groups.report-message-icon"}),label:"Report",onClick:ea,danger:!0}]}),l}}',
+      ),
     );
-    const groups = runPatched(pendingFor(messageLogger), groupsModule);
     const ids = (fakeMessage: FakeMessage) =>
       groups(fakeMessage).map((group: any) => group.items.map((item: any) => item.id));
     assert.deepEqual(ids(message("1", "hi")), [
@@ -318,16 +326,17 @@ describe("MessageLogger", () => {
   });
 
   it("adds its menu items after the danger group", () => {
-    const menuModule = compile(
-      'function(e,t,n){const i={jsx:(t,p)=>p,jsxs:(t,p)=>p},x={r:"group"},T={G:"submenu"};' +
-        'e.exports=(e,eG,D)=>[eG?(0,i.jsxs)(x.r,{"data-flx":"ui.action-menu.message-context-menu.render-danger-group.menu-group",children:[(0,i.jsx)(T.G,{render:()=>(0,i.jsx)(ee,{reactions:[],channelId:e.channelId,messageId:e.id,' +
-        '"data-flx":"ui.action-menu.message-context-menu.render-danger-group.remove-reactions-submenu"}),"data-flx":"ui.action-menu.message-context-menu.render-danger-group.menu-item-submenu"}),eG]}):null,D]}',
-    );
     (globalThis as any).Influx.plugins.MessageLogger = {
       renderMenuItems: (fakeMessage: FakeMessage) => `items for ${fakeMessage.id}`,
     };
-    const menu = runPatched(pendingFor(messageLogger), menuModule);
-    const children = menu(message("1", "hi"), "delete", "stickers");
+    const children = runPatched(
+      pendingFor(messageLogger),
+      compile(
+        'function(e,t,n){const i={jsx:(t,p)=>p,jsxs:(t,p)=>p},x={r:"group"},T={G:"submenu"};' +
+          'e.exports=(e,eG,D)=>[eG?(0,i.jsxs)(x.r,{"data-flx":"ui.action-menu.message-context-menu.render-danger-group.menu-group",children:[(0,i.jsx)(T.G,{render:()=>(0,i.jsx)(ee,{reactions:[],channelId:e.channelId,messageId:e.id,' +
+          '"data-flx":"ui.action-menu.message-context-menu.render-danger-group.remove-reactions-submenu"}),"data-flx":"ui.action-menu.message-context-menu.render-danger-group.menu-item-submenu"}),eG]}):null,D]}',
+      ),
+    )(message("1", "hi"), "delete", "stickers");
     assert.equal(children.length, 3);
     assert.equal(children[1], "items for 1");
     assert.equal(children[2], "stickers");

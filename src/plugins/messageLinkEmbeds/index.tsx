@@ -20,16 +20,6 @@ import type { Context } from "react";
 
 import STYLES from "./styles.css" with { type: "text" };
 
-const MESSAGE_LINK = /https?:\/\/[\w.:-]+\/channels\/(?:@me|\d+)\/\d+\/\d+/g;
-
-const PREVIEW_BEHAVIOR = {
-  isEditing: false,
-  isHighlight: false,
-  disableContextMenu: true,
-  disableContextMenuTracking: true,
-  contextMenuOpen: false,
-};
-
 const settings = definePluginSettings({
   maximumPreviews: {
     type: "number",
@@ -55,7 +45,7 @@ function parseLinks(content: string): MessageLink[] {
   const parse = parseMessageJumpLink();
   const links = new Map<string, MessageLink>();
   if (!parse) return [];
-  for (const [url] of content.matchAll(MESSAGE_LINK)) {
+  for (const [url] of content.matchAll(/https?:\/\/[\w.:-]+\/channels\/(?:@me|\d+)\/\d+\/\d+/g)) {
     const link = parse(url);
     if (link) links.set(link.messageId, link);
   }
@@ -67,10 +57,9 @@ async function fetchLinkedMessage(channelId: string, messageId: string): Promise
   if (cached) return { status: "loaded", message: cached };
 
   try {
-    const Record = MessageRecord()!;
     const response = await RestClient()!.get(Endpoints()!.CHANNEL_MESSAGE(channelId, messageId));
     return response.ok
-      ? { status: "loaded", message: new Record(response.body) }
+      ? { status: "loaded", message: new (MessageRecord()!)(response.body) }
       : { status: "error" };
   } catch {
     return { status: "error" };
@@ -141,7 +130,13 @@ function LinkEmbed({ link }: { link: MessageLink }) {
             previewContext="LIST_POPOUT"
             removeTopSpacing
             suppressMessageActions
-            behaviorOverrides={PREVIEW_BEHAVIOR}
+            behaviorOverrides={{
+              isEditing: false,
+              isHighlight: false,
+              disableContextMenu: true,
+              disableContextMenuTracking: true,
+              contextMenuOpen: false,
+            }}
             onHeadingActivate={() => jumpTo(link)}
           />
         </Provider>

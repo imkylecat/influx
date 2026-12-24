@@ -37,17 +37,6 @@ const settings = definePluginSettings({
 
 type Place = "memberList" | "messages";
 
-const STATUS_LABELS: Record<string, string> = {
-  online: "Online",
-  idle: "Idle",
-  dnd: "Do not disturb",
-};
-
-const WRAPPER_CLASSES: Record<Place, string> = {
-  memberList: "MemberListItem.module__ownerIcon___",
-  messages: "Message.module__userTagOffset___",
-};
-
 interface Platform {
   status: string;
   mobile: boolean;
@@ -79,7 +68,13 @@ function platformOf(
 }
 
 function render(platform: Platform | undefined, size: string) {
-  const statusLabel = platform && STATUS_LABELS[platform.status];
+  const statusLabel =
+    platform &&
+    new Map([
+      ["online", "Online"],
+      ["idle", "Idle"],
+      ["dnd", "Do not disturb"],
+    ]).get(platform.status);
   const Icon = findIcon(platform?.mobile ? "DeviceMobileIcon" : "DesktopIcon");
   if (!statusLabel || !Icon) return undefined;
   return {
@@ -92,8 +87,11 @@ const WATCH_MILLISECONDS = 4 * 60_000;
 
 function watch(guildId: string, userId: string): void {
   const subscriptions = Stores.MemberPresenceSubscription();
-  const touched = subscriptions?.subscriptions.get(guildId)?.get(userId) ?? 0;
-  if (Date.now() - touched >= WATCH_MILLISECONDS) subscriptions?.touchMember(guildId, userId);
+  if (
+    Date.now() - (subscriptions?.subscriptions.get(guildId)?.get(userId) ?? 0) >=
+    WATCH_MILLISECONDS
+  )
+    subscriptions?.touchMember(guildId, userId);
 }
 
 const PlatformIndicator = withErrorBoundary(
@@ -127,8 +125,19 @@ const PlatformIndicator = withErrorBoundary(
 
     const shown = person && platform ? render(platform, "0.875rem") : undefined;
     if (!settings.store[place] || !shown) return null;
-    const icon = <span className={nativeClasses(WRAPPER_CLASSES[place])}>{shown.icon}</span>;
-    return <Components.Tooltip text={shown.label}>{icon}</Components.Tooltip>;
+    return (
+      <Components.Tooltip text={shown.label}>
+        <span
+          className={nativeClasses(
+            place === "memberList"
+              ? "MemberListItem.module__ownerIcon___"
+              : "Message.module__userTagOffset___",
+          )}
+        >
+          {shown.icon}
+        </span>
+      </Components.Tooltip>
+    );
   }),
 );
 

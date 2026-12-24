@@ -20,12 +20,6 @@ type UpdateState =
   | { kind: "installed"; version: string }
   | { kind: "error"; message: string };
 
-const CHANNEL_LABEL = INFLUX_DESKTOP
-  ? INFLUX_DEVELOPMENT
-    ? "Desktop, development build"
-    : "Desktop"
-  : "Browser extension";
-
 function statusText(state: UpdateState): string | null {
   switch (state.kind) {
     case "upToDate":
@@ -47,69 +41,73 @@ export function UpdatesSection() {
   );
   useSettings();
 
-  const check = async () => {
-    setState({ kind: "checking" });
-    const result = await checkForUpdates();
-    if (!result.ok) setState({ kind: "error", message: result.error });
-    else if (result.pendingRestart) setState({ kind: "installed", version: result.pendingRestart });
-    else if (result.available)
-      setState({ kind: "available", version: result.latest, url: result.url });
-    else setState({ kind: "upToDate" });
-  };
-
-  const actions =
-    state.kind === "installed" ? null : (
-      <>
-        <Components.Button
-          small
-          variant="secondary"
-          fitContent
-          submitting={state.kind === "checking"}
-          onClick={check}
-        >
-          Check for updates
-        </Components.Button>
-        {state.kind === "available" && !canInstallUpdates && (
-          <Components.Button small fitContent onClick={() => openExternal()?.(state.url)}>
-            Get {state.version}
-          </Components.Button>
-        )}
-        {INFLUX_DESKTOP &&
-          canInstallUpdates &&
-          (state.kind === "available" || state.kind === "installing") && (
-            <Components.Button
-              small
-              fitContent
-              submitting={state.kind === "installing"}
-              onClick={async () => {
-                setState({ kind: "installing", version: state.version });
-                const result = await installUpdate();
-                setState(
-                  result.ok
-                    ? { kind: "installed", version: result.version }
-                    : { kind: "error", message: result.error },
-                );
-              }}
-            >
-              Update to {state.version}
-            </Components.Button>
-          )}
-      </>
-    );
-
   return (
     <Components.SettingsSection
       id="influx-updates"
       title="Updates"
       description={
         <>
-          Influx {INFLUX_VERSION} ({CHANNEL_LABEL}). <output>{statusText(state)}</output>{" "}
+          Influx {INFLUX_VERSION} (
+          {INFLUX_DESKTOP
+            ? INFLUX_DEVELOPMENT
+              ? "Desktop, development build"
+              : "Desktop"
+            : "Browser extension"}
+          ). <output>{statusText(state)}</output>{" "}
           <Components.ExternalLink href={RELEASES_URL}>
             All releases and changelogs
           </Components.ExternalLink>
         </>
       }
-      actions={actions}
+      actions={
+        state.kind === "installed" ? null : (
+          <>
+            <Components.Button
+              small
+              variant="secondary"
+              fitContent
+              submitting={state.kind === "checking"}
+              onClick={async () => {
+                setState({ kind: "checking" });
+                const result = await checkForUpdates();
+                if (!result.ok) setState({ kind: "error", message: result.error });
+                else if (result.pendingRestart)
+                  setState({ kind: "installed", version: result.pendingRestart });
+                else if (result.available)
+                  setState({ kind: "available", version: result.latest, url: result.url });
+                else setState({ kind: "upToDate" });
+              }}
+            >
+              Check for updates
+            </Components.Button>
+            {state.kind === "available" && !canInstallUpdates && (
+              <Components.Button small fitContent onClick={() => openExternal()?.(state.url)}>
+                Get {state.version}
+              </Components.Button>
+            )}
+            {INFLUX_DESKTOP &&
+              canInstallUpdates &&
+              (state.kind === "available" || state.kind === "installing") && (
+                <Components.Button
+                  small
+                  fitContent
+                  submitting={state.kind === "installing"}
+                  onClick={async () => {
+                    setState({ kind: "installing", version: state.version });
+                    const result = await installUpdate();
+                    setState(
+                      result.ok
+                        ? { kind: "installed", version: result.version }
+                        : { kind: "error", message: result.error },
+                    );
+                  }}
+                >
+                  Update to {state.version}
+                </Components.Button>
+              )}
+          </>
+        )
+      }
     >
       {INFLUX_DESKTOP && !INFLUX_DEVELOPMENT && (
         <Components.Switch

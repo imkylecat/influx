@@ -29,15 +29,13 @@ describe("SplitLargeMessages", () => {
   });
 
   it("lets the composer send messages over the limit and paste long text", () => {
-    const composerModule = compile(
-      "function(e,t,n){const l$={_K:e=>e};" +
-        'e.exports=(t,t0,e$)=>{const paste=function({channel:e,attachmentKey:t,handleRef:n,editableRef:l,isFocused:s,maxMessageLength:i}){return i}({channel:t,attachmentKey:t,handleRef:t,editableRef:t,isFocused:t,maxMessageLength:e$});let ni=t0.length>e$;return[paste,(0,l$._K)({inputDisabled:!1,isOverCharacterLimit:ni,hasMessageContent:!0}),"channel.lexical-channel-textarea-content.message-character-counter"]}}',
-    );
-    const [pasteLimit, submit] = runPatched(pendingFor(splitLargeMessages), composerModule)(
-      { id: "c" },
-      "x".repeat(10),
-      5,
-    );
+    const [pasteLimit, submit] = runPatched(
+      pendingFor(splitLargeMessages),
+      compile(
+        "function(e,t,n){const l$={_K:e=>e};" +
+          'e.exports=(t,t0,e$)=>{const paste=function({channel:e,attachmentKey:t,handleRef:n,editableRef:l,isFocused:s,maxMessageLength:i}){return i}({channel:t,attachmentKey:t,handleRef:t,editableRef:t,isFocused:t,maxMessageLength:e$});let ni=t0.length>e$;return[paste,(0,l$._K)({inputDisabled:!1,isOverCharacterLimit:ni,hasMessageContent:!0}),"channel.lexical-channel-textarea-content.message-character-counter"]}}',
+      ),
+    )({ id: "c" }, "x".repeat(10), 5);
     assert.equal(pasteLimit, Infinity);
     assert.equal(submit.isOverCharacterLimit, false);
   });
@@ -55,14 +53,13 @@ describe("SplitLargeMessages", () => {
       sent.length = 0;
       Stores.Limits = () => ({ getMaxMessageLength: () => 10 });
       Stores.Users = () => ({ currentUserId: "me", getUser: () => undefined });
-      const hookModule = compile(
-        "function(e,t,n){const E={useCallback:e=>e};" +
-          "e.exports=(({accountKey:e,channel:t,referencedMessage:n,replyingMessage:a})=>{let i=(0,E.useCallback)(s=>(Influx.sent.push(s),!0));return{sendMessage:i,sendOptimisticMessage:null}})}",
-      );
       (globalThis as any).Influx.sent = sent;
       send = runPatched(
         pendingFor(splitLargeMessages),
-        hookModule,
+        compile(
+          "function(e,t,n){const E={useCallback:e=>e};" +
+            "e.exports=(({accountKey:e,channel:t,referencedMessage:n,replyingMessage:a})=>{let i=(0,E.useCallback)(s=>(Influx.sent.push(s),!0));return{sendMessage:i,sendOptimisticMessage:null}})}",
+        ),
       )({ channel: { id: "c" } }).sendMessage;
       splitLargeMessages.start!();
     });

@@ -12,31 +12,40 @@ const jsx =
 
 describe("PlatformIndicators", () => {
   it("adds the icon before the bot tag in the member list", () => {
-    const code =
-      `function(e,t,n){const o=${jsx},tD=0,iN={A:2},Su={o:1},Sm={a1:0},l={id:"7",bot:true,system:false},s="5",_="idle";` +
-      'e.exports=[(0,o.jsx)(iN.A,{user:l,size:32,guildId:s,status:_,"data-flx":"channel.member-list-item.status-aware-avatar"}),l.bot&&(0,o.jsx)(Su.o,{className:Sm.a1,system:l.system,"data-flx":"channel.member-list-item.user-tag"})]}';
-    assert.deepEqual(runPatched(pendingFor(platformIndicators), compile(code)), [
-      "tag",
-      {
-        user: { id: "7", bot: true, system: false },
-        guildId: "5",
-        status: "idle",
-        place: "memberList",
-      },
-      "tag",
-    ]);
+    assert.deepEqual(
+      runPatched(
+        pendingFor(platformIndicators),
+        compile(
+          `function(e,t,n){const o=${jsx},tD=0,iN={A:2},Su={o:1},Sm={a1:0},l={id:"7",bot:true,system:false},s="5",_="idle";` +
+            'e.exports=[(0,o.jsx)(iN.A,{user:l,size:32,guildId:s,status:_,"data-flx":"channel.member-list-item.status-aware-avatar"}),l.bot&&(0,o.jsx)(Su.o,{className:Sm.a1,system:l.system,"data-flx":"channel.member-list-item.user-tag"})]}',
+        ),
+      ),
+      [
+        "tag",
+        {
+          user: { id: "7", bot: true, system: false },
+          guildId: "5",
+          status: "idle",
+          place: "memberList",
+        },
+        "tag",
+      ],
+    );
   });
 
   it("passes the avatar its status badge", () => {
-    const code =
-      'function(e,t,n){const i={jsx:(c,p)=>p},s={e:0},e2={id:"7"},C="idle",I=true,v=false,z=32,f="5";' +
-      'e.exports=(0,i.jsx)(s.e,{user:e2,size:z,status:C,isMobileStatus:I,guildId:f,animateStatusCutout:v,"data-flx":"ui.status-aware-avatar.avatar"})}';
     const calls: unknown[][] = [];
     const avatarBadge = spyOn(platformIndicators, "avatarBadge").mockImplementation(
       (...values: unknown[]) => (calls.push(values), { customStatusBadgeLabel: "badge" } as any),
     );
     try {
-      const props = runPatched(pendingFor(platformIndicators), compile(code));
+      const props = runPatched(
+        pendingFor(platformIndicators),
+        compile(
+          'function(e,t,n){const i={jsx:(c,p)=>p},s={e:0},e2={id:"7"},C="idle",I=true,v=false,z=32,f="5";' +
+            'e.exports=(0,i.jsx)(s.e,{user:e2,size:z,status:C,isMobileStatus:I,guildId:f,animateStatusCutout:v,"data-flx":"ui.status-aware-avatar.avatar"})}',
+        ),
+      );
       assert.deepEqual(calls, [[{ id: "7" }, "5", "idle"]]);
       assert.equal(props.customStatusBadgeLabel, "badge");
       assert.equal(props.size, 32);
@@ -46,15 +55,18 @@ describe("PlatformIndicators", () => {
   });
 
   it("passes the avatar in chat its badge", () => {
-    const code =
-      'function(e,t,n){const d={jsx:(c,p)=>p},tX={e:0},e2={id:"7"},i=40,a="",r=false,n2="1";' +
-      'e.exports=(0,d.jsx)(tX.e,{user:e2,size:i,className:a,forceAnimate:r,guildId:n2,"data-user-id":e2.id,"data-guild-id":n2,"data-flx":"channel.message-avatar.avatar"})}';
     const calls: unknown[][] = [];
     const messageAvatarBadge = spyOn(platformIndicators, "messageAvatarBadge").mockImplementation(
       (...values: unknown[]) => (calls.push(values), { customStatusBadgeLabel: "badge" } as any),
     );
     try {
-      const props = runPatched(pendingFor(platformIndicators), compile(code));
+      const props = runPatched(
+        pendingFor(platformIndicators),
+        compile(
+          'function(e,t,n){const d={jsx:(c,p)=>p},tX={e:0},e2={id:"7"},i=40,a="",r=false,n2="1";' +
+            'e.exports=(0,d.jsx)(tX.e,{user:e2,size:i,className:a,forceAnimate:r,guildId:n2,"data-user-id":e2.id,"data-guild-id":n2,"data-flx":"channel.message-avatar.avatar"})}',
+        ),
+      );
       assert.deepEqual(calls, [[{ id: "7" }, "1"]]);
       assert.equal(props.customStatusBadgeLabel, "badge");
       assert.equal(props.size, 40);
@@ -73,12 +85,22 @@ describe("PlatformIndicators", () => {
   ];
 
   it("adds the icon after the author name and ShowMeYourName's username", () => {
-    const patches = [...pendingFor(showMeYourName), ...pendingFor(platformIndicators)];
-    assert.deepEqual(runPatched(patches, compile(messageCode)), expected);
+    assert.deepEqual(
+      runPatched(
+        [...pendingFor(showMeYourName), ...pendingFor(platformIndicators)],
+        compile(messageCode),
+      ),
+      expected,
+    );
   });
 
   it("keeps that order when its patch runs before ShowMeYourName's", () => {
-    const patches = [...pendingFor(platformIndicators), ...pendingFor(showMeYourName)];
-    assert.deepEqual(runPatched(patches, compile(messageCode)), expected);
+    assert.deepEqual(
+      runPatched(
+        [...pendingFor(platformIndicators), ...pendingFor(showMeYourName)],
+        compile(messageCode),
+      ),
+      expected,
+    );
   });
 });

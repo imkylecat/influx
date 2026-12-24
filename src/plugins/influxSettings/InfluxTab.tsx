@@ -1,4 +1,3 @@
-import { INFLUX_SERVER_INVITE_CODE } from "@utils/constants";
 import { Components, React } from "@webpack/common";
 
 import { AnalyticsSection } from "./AnalyticsSection";
@@ -16,7 +15,7 @@ export function InfluxTab() {
           title="Influx community"
           description="Join the Influx server on Fluxer to get help, suggest plugins, and follow development."
         >
-          {InviteEmbed && <InviteEmbed code={INFLUX_SERVER_INVITE_CODE} />}
+          {InviteEmbed && <InviteEmbed code="5YmmEFoj" />}
         </Components.SettingsSection>
       </Components.SettingsTabContent>
     </Components.SettingsTabContainer>

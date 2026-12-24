@@ -59,20 +59,22 @@ describe("SendConfirmation", () => {
   });
 
   it("gates sends before reservations and uploads, and preserves cancellation recovery", async () => {
-    const factory = compile(`function(module){
-      const events=[];
-      const Q={A:{consumeLocalSendReservation:(...args)=>(events.push(["consume",...args]),true),rejectLocalRateLimitedSend:(...args)=>events.push(["recover",...args]),reserveLocalSend:(...args)=>(events.push(["reserve",...args]),true)}};
-      async function send(e,t){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;events.push(["upload",t]);events.push(["Enqueueing message for channel",e]);return t}
-      function reserve(e,t){return Q.A.reserveLocalSend(e,t)}
-      module.exports={send,reserve,events};
-    }`);
     let approve = false;
     resetPatching({
       ...sendConfirmation,
       blocked: (id: string) => sendPolicy(id) === "block",
       authorize: async () => approve,
     });
-    const { send, reserve, events } = runPatched(pendingFor(sendConfirmation), factory);
+    const { send, reserve, events } = runPatched(
+      pendingFor(sendConfirmation),
+      compile(`function(module){
+      const events=[];
+      const Q={A:{consumeLocalSendReservation:(...args)=>(events.push(["consume",...args]),true),rejectLocalRateLimitedSend:(...args)=>events.push(["recover",...args]),reserveLocalSend:(...args)=>(events.push(["reserve",...args]),true)}};
+      async function send(e,t){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;events.push(["upload",t]);events.push(["Enqueueing message for channel",e]);return t}
+      function reserve(e,t){return Q.A.reserveLocalSend(e,t)}
+      module.exports={send,reserve,events};
+    }`),
+    );
     assert.equal(reserve(HONEYPOT_CHANNEL_IDS[0], "1"), false);
     assert.deepEqual(events, []);
     const message = {

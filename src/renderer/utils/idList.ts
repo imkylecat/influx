@@ -14,14 +14,16 @@ export function isIgnored(
   channelId: string,
   guildId: string | null | undefined,
 ): boolean {
-  const { ignoreBots, ignoreUsers, ignoreChannels, ignoreServers } = settings;
-  if (ignoreBots && author.bot) return true;
-  if (idListIncludes(ignoreUsers, author.id) || idListIncludes(ignoreChannels, channelId)) {
+  if (settings.ignoreBots && author.bot) return true;
+  if (
+    idListIncludes(settings.ignoreUsers, author.id) ||
+    idListIncludes(settings.ignoreChannels, channelId)
+  ) {
     return true;
   }
-  if (!ignoreServers) return false;
+  if (!settings.ignoreServers) return false;
   return idListIncludes(
-    ignoreServers,
+    settings.ignoreServers,
     guildId ?? Stores.Channels()?.getChannel(channelId)?.guildId,
   );
 }

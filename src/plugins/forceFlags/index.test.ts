@@ -31,48 +31,51 @@ describe("ForceFlags", () => {
   });
 
   it("adds Force flags after Copy User ID in each user menu", () => {
-    const stub = { ...forceFlags, renderUserMenu: (user: unknown) => ({ forceFlags: user }) };
-    resetPatching(stub);
+    resetPatching({ ...forceFlags, renderUserMenu: (user: unknown) => ({ forceFlags: user }) });
     for (const menu of [
       "ui.action-menu.user-context-menu.render-advanced-menu-group",
       "ui.action-menu.guild-member-context-menu",
       "ui.action-menu.group-dm-context-menu.group-dm-member-context-menu",
     ]) {
-      const menuModule = compile(
-        `function(e,t,n){const i={jsx:(type,props)=>props.children??type};e.exports=(u,c)=>(0,i.jsx)("group",{children:[(0,i.jsx)("copy",{user:u,onClose:c,"data-flx":"${menu}.copy-user-id-menu-item"}),"after"]})}`,
-      );
       const user = { id: "1" };
       assert.deepEqual(
-        runPatched(pendingFor(forceFlags), menuModule)(user, () => {}),
+        runPatched(
+          pendingFor(forceFlags),
+          compile(
+            `function(e,t,n){const i={jsx:(type,props)=>props.children??type};e.exports=(u,c)=>(0,i.jsx)("group",{children:[(0,i.jsx)("copy",{user:u,onClose:c,"data-flx":"${menu}.copy-user-id-menu-item"}),"after"]})}`,
+          ),
+        )(user, () => {}),
         ["copy", { forceFlags: user }, "after"],
       );
     }
   });
 
   it("adds Force features to the end of the server menu", () => {
-    const stub = {
+    resetPatching({
       ...forceFlags,
       renderServerMenu: (guild: unknown) => ({ forceFeatures: guild }),
-    };
-    resetPatching(stub);
-    const menuModule = compile(
-      'function(e,t,n){const i={jsx:(type,props)=>props.children??type,jsxs:(type,props)=>props.children,Fragment:"fragment"};e.exports=({guild:g,onClose:c})=>(0,i.jsxs)(i.Fragment,{children:[(0,i.jsx)("renderer",{"data-flx":"ui.action-menu.guild-context-menu.data-menu-renderer"}),(0,i.jsx)("group",{"data-flx":"ui.action-menu.guild-context-menu.menu-group",children:(0,i.jsx)("mute",{guild:g,onClose:c,"data-flx":"ui.action-menu.guild-context-menu.mute-community-menu-item"})})]})}',
-    );
+    });
     const guild = { id: "1" };
-    assert.deepEqual(runPatched(pendingFor(forceFlags), menuModule)({ guild, onClose: () => {} }), [
-      "renderer",
-      "mute",
-      { forceFeatures: guild },
-    ]);
+    assert.deepEqual(
+      runPatched(
+        pendingFor(forceFlags),
+        compile(
+          'function(e,t,n){const i={jsx:(type,props)=>props.children??type,jsxs:(type,props)=>props.children,Fragment:"fragment"};e.exports=({guild:g,onClose:c})=>(0,i.jsxs)(i.Fragment,{children:[(0,i.jsx)("renderer",{"data-flx":"ui.action-menu.guild-context-menu.data-menu-renderer"}),(0,i.jsx)("group",{"data-flx":"ui.action-menu.guild-context-menu.menu-group",children:(0,i.jsx)("mute",{guild:g,onClose:c,"data-flx":"ui.action-menu.guild-context-menu.mute-community-menu-item"})})]})}',
+        ),
+      )({ guild, onClose: () => {} }),
+      ["renderer", "mute", { forceFeatures: guild }],
+    );
   });
 
   it("overrides flags in Fluxer's UserRecord, even on existing users", () => {
     const UserFlags = { STAFF: 1, PARTNER: 4, BUG_HUNTER: 8, SPAMMER: 64 };
     void mock.module("@webpack/common", () => ({ ...common, UserFlags: () => UserFlags }));
-    const userModule = compile(
-      'function(e,t,n){function c(e,t,n){return t in e?Object.defineProperty(e,t,{value:n,enumerable:!0,configurable:!0,writable:!0}):e[t]=n,e}e.exports=class{constructor(e){var l;c(this,"id",void 0),c(this,"flags",void 0),this.id=e.id,this.flags=e.flags,this.mentionFlags=e.mention_flags??0}withUpdates(e){return new this.constructor({id:this.id,flags:e.flags??this.flags,mention_flags:"mention_flags"in e?e.mention_flags:this.mentionFlags||void 0})}toJSON(){return{id:this.id,flags:this.flags,mention_reply_flags:this.mentionFlags||void 0}}}}',
+    const User = runPatched(
+      pendingFor(forceFlags),
+      compile(
+        'function(e,t,n){function c(e,t,n){return t in e?Object.defineProperty(e,t,{value:n,enumerable:!0,configurable:!0,writable:!0}):e[t]=n,e}e.exports=class{constructor(e){var l;c(this,"id",void 0),c(this,"flags",void 0),this.id=e.id,this.flags=e.flags,this.mentionFlags=e.mention_flags??0}withUpdates(e){return new this.constructor({id:this.id,flags:e.flags??this.flags,mention_flags:"mention_flags"in e?e.mention_flags:this.mentionFlags||void 0})}toJSON(){return{id:this.id,flags:this.flags,mention_reply_flags:this.mentionFlags||void 0}}}}',
+      ),
     );
-    const User = runPatched(pendingFor(forceFlags), userModule);
     store.userFlags = "1: +STAFF +PARTNER -SPAMMER; 2: +8";
     const user = new User({ id: "1", flags: 64 });
     assert.equal(user.flags, 1 | 4);
@@ -87,10 +90,12 @@ describe("ForceFlags", () => {
   });
 
   it("overrides features in Fluxer's GuildRecord", () => {
-    const guildModule = compile(
-      "function(e,t,n){e.exports=class{constructor(e){this.id=e.id,this.features=new Set(e.features),this.ownerId=e.owner_id}}}",
+    const Guild = runPatched(
+      pendingFor(forceFlags),
+      compile(
+        "function(e,t,n){e.exports=class{constructor(e){this.id=e.id,this.features=new Set(e.features),this.ownerId=e.owner_id}}}",
+      ),
     );
-    const Guild = runPatched(pendingFor(forceFlags), guildModule);
     store.serverFeatures = "1: +VANITY_URL -DISCOVERABLE";
     assert.deepEqual(
       [...new Guild({ id: "1", features: ["DISCOVERABLE", "VERIFIED"] }).features],

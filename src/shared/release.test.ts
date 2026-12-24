@@ -15,8 +15,12 @@ function fakeGitHub(
   files: Record<string, string>,
   tamper?: string,
 ): { fetch: Fetch; release: Release } {
-  const checksums = Object.entries(files).map(([name, data]) => `${sha256(data)}  ${name}`);
-  const served: Record<string, string> = { ...files, SHA256SUMS: `${checksums.join("\n")}\n` };
+  const served: Record<string, string> = {
+    ...files,
+    SHA256SUMS: `${Object.entries(files)
+      .map(([name, data]) => `${sha256(data)}  ${name}`)
+      .join("\n")}\n`,
+  };
   if (tamper) served[tamper] += "// injected";
   const url = (name: string) => `https://example.test/${name}`;
   const fetch: Fetch = async (requested) => {
@@ -51,10 +55,14 @@ describe("compareVersions", () => {
 describe("parseChecksums", () => {
   it("reads sha256sum output, including binary-mode markers", () => {
     const hash = "a".repeat(64);
-    const sums = parseChecksums(
-      `${hash}  influx-main.js\n${hash} *influx-renderer.js\n\nnot a line\n`,
+    assert.deepEqual(
+      [
+        ...parseChecksums(
+          `${hash}  influx-main.js\n${hash} *influx-renderer.js\n\nnot a line\n`,
+        ).keys(),
+      ],
+      ["influx-main.js", "influx-renderer.js"],
     );
-    assert.deepEqual([...sums.keys()], ["influx-main.js", "influx-renderer.js"]);
   });
 });
 

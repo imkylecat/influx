@@ -3,7 +3,6 @@ import { observable, React } from "../webpack/common";
 
 const logger = new Logger("Settings");
 const STORAGE_KEY = "InfluxSettings";
-const SAVE_DELAY_MILLISECONDS = 1_000;
 
 const storage: Storage | null = (() => {
   try {
@@ -60,7 +59,7 @@ export function saveSettings(): void {
     logger.error("No localStorage available; settings will not persist");
     return;
   }
-  saveTimer ??= setTimeout(writeSettings, SAVE_DELAY_MILLISECONDS);
+  saveTimer ??= setTimeout(writeSettings, 1_000);
 }
 
 export function onSettingsChange(listener: () => void): () => void {

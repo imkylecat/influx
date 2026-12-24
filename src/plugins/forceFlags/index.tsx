@@ -19,12 +19,6 @@ const settings = definePluginSettings({
   },
 });
 
-const USER_MENUS = [
-  "ui.action-menu.user-context-menu.render-advanced-menu-group",
-  "ui.action-menu.guild-member-context-menu",
-  "ui.action-menu.group-dm-context-menu.group-dm-member-context-menu",
-];
-
 interface Overrides {
   add: string[];
   remove: string[];
@@ -35,9 +29,9 @@ export function parseOverrides(text: string): Map<string, Overrides> {
   for (const entry of text.split(";")) {
     const match = /^\s*(\d+)\s*:(.*)$/.exec(entry);
     if (!match) continue;
-    const [, id, rest] = match;
+    const [, id] = match;
     const target = overrides.get(id) ?? { add: [], remove: [] };
-    for (const token of rest.trim().split(/[\s,]+/)) {
+    for (const token of match[2].trim().split(/[\s,]+/)) {
       const name = token.slice(1).toUpperCase();
       if (!name) continue;
       if (token[0] === "+") target.add.push(name);
@@ -127,7 +121,11 @@ export default definePlugin({
         replace: "this.features=$self.serverFeatures($1.id,new Set($1.features))",
       },
     },
-    ...USER_MENUS.map((menu) => ({
+    ...[
+      "ui.action-menu.user-context-menu.render-advanced-menu-group",
+      "ui.action-menu.guild-member-context-menu",
+      "ui.action-menu.group-dm-context-menu.group-dm-member-context-menu",
+    ].map((menu) => ({
       find: `"${menu}.copy-user-id-menu-item"`,
       replacement: {
         match: new RegExp(

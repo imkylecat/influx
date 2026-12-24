@@ -29,8 +29,7 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 export function readNote(accountId: string, userId: string): string {
-  const accounts = record(getPluginData("LocalNotes").notes);
-  const note = record(accounts[accountId])[userId];
+  const note = record(record(getPluginData("LocalNotes").notes)[accountId])[userId];
   return typeof note === "string" ? note : "";
 }
 

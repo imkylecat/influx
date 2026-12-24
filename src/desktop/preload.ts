@@ -18,9 +18,8 @@ if (process.isMainFrame && FLUXER_APP_ORIGINS.includes(location.origin)) {
     },
   } satisfies InfluxNative);
 
-  const code: string = ipcRenderer.sendSync(IPC_GET_RENDERER);
   contextBridge.executeInMainWorld({
     func: (source: string) => (0, eval)(source),
-    args: [`${code}\n//# sourceURL=influx-renderer.js`],
+    args: [`${ipcRenderer.sendSync(IPC_GET_RENDERER)}\n//# sourceURL=influx-renderer.js`],
   });
 }

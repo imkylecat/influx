@@ -24,10 +24,10 @@ let notices: Notice[] | undefined;
 function getNotices(): Notice[] {
   if (notices) return notices;
   const saved = getPluginData("RelationshipNotifier").notices;
-  const initial = Array.isArray(saved)
-    ? saved.filter((notice) => typeof notice?.message === "string")
-    : [];
-  return (notices = observable()!.array(initial, { deep: false }));
+  return (notices = observable()!.array(
+    Array.isArray(saved) ? saved.filter((notice) => typeof notice?.message === "string") : [],
+    { deep: false },
+  ));
 }
 
 function persist(): void {
@@ -64,7 +64,6 @@ const Banner = withErrorBoundary(
     const list = getNotices();
     const latest = list[list.length - 1];
     const more = list.length - 1;
-    const message = `${latest.message} (${formatTime(latest.at)})${more > 0 ? ` +${more} more` : ""}`;
 
     return (
       <Components.Nagbar
@@ -76,7 +75,7 @@ const Banner = withErrorBoundary(
       >
         <Components.NagbarContent
           isMobile={isMobile}
-          message={message}
+          message={`${latest.message} (${formatTime(latest.at)})${more > 0 ? ` +${more} more` : ""}`}
           onDismiss={dismissAll}
           actions={
             more > 0 ? (

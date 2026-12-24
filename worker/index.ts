@@ -26,11 +26,9 @@ export default new Elysia({ adapter: CloudflareAdapter })
     },
     {
       async beforeHandle({ headers, status }) {
-        const { success } = await env.RATE_LIMITER.limit({
-          key: headers["cf-connecting-ip"] ?? "",
-        });
-
-        if (!success) return status(429);
+        if (!(await env.RATE_LIMITER.limit({ key: headers["cf-connecting-ip"] ?? "" })).success) {
+          return status(429);
+        }
       },
       parse: "json",
       body: t.Object({

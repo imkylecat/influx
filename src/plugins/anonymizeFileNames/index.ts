@@ -29,8 +29,10 @@ const settings = definePluginSettings({
 });
 
 function randomName(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (byte) => CHARACTERS[byte % CHARACTERS.length]).join("");
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(length)),
+    (byte) => CHARACTERS[byte % CHARACTERS.length],
+  ).join("");
 }
 
 function baseName(index: number): string {
@@ -46,9 +48,9 @@ function baseName(index: number): string {
 
 export function anonymizeName(name: string, base: string): string {
   const spoiler = name.startsWith(SPOILER_PREFIX) ? SPOILER_PREFIX : "";
-  const rest = name.slice(spoiler.length);
-  const match = /(\.tar)?\.[A-Za-z0-9]{1,10}$/.exec(rest);
-  return spoiler + base + (match?.[0] ?? "");
+  return (
+    spoiler + base + (/(\.tar)?\.[A-Za-z0-9]{1,10}$/.exec(name.slice(spoiler.length))?.[0] ?? "")
+  );
 }
 
 export default definePlugin({

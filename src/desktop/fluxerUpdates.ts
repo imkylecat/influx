@@ -17,32 +17,11 @@ type UpdateManager = {
   waitExitThenApplyUpdate: ApplyUpdate;
 };
 
-const MAC_SCRIPT = `
-trap '' TERM
-label="$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$4/Contents/Info.plist").ShipIt"
-while kill -0 "$1" 2>/dev/null; do sleep 1; done
-attempts=0
-while [ "$attempts" -lt 600 ] && launchctl list "$label" 2>/dev/null | grep -q '"PID"'; do
-  sleep 1
-  attempts=$((attempts + 1))
-done
-cd "$2" || exit 1
-if [ -f app.asar ] && [ ! -e _app.asar ]; then
-  ELECTRON_RUN_AS_NODE=1 "$6" -e ""
-  cp "$3" .influx-shim.asar &&
-    mv app.asar _app.asar &&
-    { [ ! -e app.asar.unpacked ] || mv app.asar.unpacked _app.asar.unpacked; } &&
-    mv .influx-shim.asar app.asar
-fi
-[ "$5" = 1 ] && open "$4"
-`;
-
 function quotePowerShell(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
 function windowsScript(shim: string, restart: boolean): string {
-  const updateExecutable = path.join(path.dirname(path.dirname(process.execPath)), "Update.exe");
   return `
 $ErrorActionPreference = 'Stop'
 $resources = ${quotePowerShell(process.resourcesPath)}
@@ -52,7 +31,7 @@ $stagedShim = Join-Path $resources '.influx-shim.asar'
 try {
   Wait-Process -Id ${process.pid} -ErrorAction SilentlyContinue
   Get-Process -Name Update -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -eq ${quotePowerShell(updateExecutable)} } |
+    Where-Object { $_.Path -eq ${quotePowerShell(path.join(path.dirname(path.dirname(process.execPath)), "Update.exe"))} } |
     Wait-Process -Timeout 600
   if ((Test-Path -LiteralPath $fluxerAsar) -and -not (Test-Path -LiteralPath $movedAsar)) {
     Copy-Item -LiteralPath ${quotePowerShell(shim)} -Destination $stagedShim
@@ -93,7 +72,25 @@ function reinjectAfterExit(installDirectory: string, restart: boolean): void {
           "/bin/sh",
           [
             "-c",
-            MAC_SCRIPT,
+            `
+trap '' TERM
+label="$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$4/Contents/Info.plist").ShipIt"
+while kill -0 "$1" 2>/dev/null; do sleep 1; done
+attempts=0
+while [ "$attempts" -lt 600 ] && launchctl list "$label" 2>/dev/null | grep -q '"PID"'; do
+  sleep 1
+  attempts=$((attempts + 1))
+done
+cd "$2" || exit 1
+if [ -f app.asar ] && [ ! -e _app.asar ]; then
+  ELECTRON_RUN_AS_NODE=1 "$6" -e ""
+  cp "$3" .influx-shim.asar &&
+    mv app.asar _app.asar &&
+    { [ ! -e app.asar.unpacked ] || mv app.asar.unpacked _app.asar.unpacked; } &&
+    mv .influx-shim.asar app.asar
+fi
+[ "$5" = 1 ] && open "$4"
+`,
             "influx-reinject",
             String(process.pid),
             process.resourcesPath,

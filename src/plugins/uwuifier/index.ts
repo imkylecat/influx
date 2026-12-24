@@ -38,17 +38,6 @@ const endings = [
   "(✿oωo)",
 ];
 
-const replacements = [
-  ["small", "smol"],
-  ["cute", "kawaii~"],
-  ["fluff", "floof"],
-  ["love", "luv"],
-  ["stupid", "baka"],
-  ["what", "nani"],
-  ["meow", "nya~"],
-  ["hello", "hewwo"],
-];
-
 const settings = definePluginSettings({
   uwuEveryMessage: {
     type: "boolean",
@@ -59,7 +48,16 @@ const settings = definePluginSettings({
 
 export function uwuify(message: string): string {
   message = message.toLowerCase();
-  for (const [word, replacement] of replacements) {
+  for (const [word, replacement] of [
+    ["small", "smol"],
+    ["cute", "kawaii~"],
+    ["fluff", "floof"],
+    ["love", "luv"],
+    ["stupid", "baka"],
+    ["what", "nani"],
+    ["meow", "nya~"],
+    ["hello", "hewwo"],
+  ]) {
     message = message.replaceAll(word, replacement);
   }
   return message
@@ -141,7 +139,8 @@ export default definePlugin({
 
   onEdit(channelId: string, messageId: string, content?: string): string | undefined {
     if (!content || !settings.store.uwuEveryMessage) return content;
-    const unchanged = Stores.Messages()?.getMessage(channelId, messageId)?.content === content;
-    return unchanged ? content : uwuify(content);
+    return Stores.Messages()?.getMessage(channelId, messageId)?.content === content
+      ? content
+      : uwuify(content);
   },
 });

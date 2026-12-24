@@ -92,12 +92,18 @@ describe("FakeExpressions", () => {
 
   it("offers only usable emojis as quick reactions", () => {
     (globalThis as any).fakeExpressionsCheck = availability.f;
-    const emojiStoreModule = compile(
-      "function(e,t,n){const g={ao:globalThis.fakeExpressionsCheck},_={Ru:{}};e.exports=class{getQuickReactionEmojis(e,t){let n=[],a=new Set,r=(i,r)=>{!r||a.has(i)||n.length>=t||(0,g.ao)(_.Ru,r,e).canUse&&(a.add(i),n.push(r))};for(let i of this.frecent)r(i.id,i);return n}}}",
+    assert.deepEqual(
+      Object.assign(
+        new (runPatched(
+          pendingFor(fakeExpressions),
+          compile(
+            "function(e,t,n){const g={ao:globalThis.fakeExpressionsCheck},_={Ru:{}};e.exports=class{getQuickReactionEmojis(e,t){let n=[],a=new Set,r=(i,r)=>{!r||a.has(i)||n.length>=t||(0,g.ao)(_.Ru,r,e).canUse&&(a.add(i),n.push(r))};for(let i of this.frecent)r(i.id,i);return n}}}",
+          ),
+        ))(),
+        { frecent: Object.values(emojis) },
+      ).getQuickReactionEmojis(channel, 3),
+      [emojis["5002"]],
     );
-    const EmojiStore = runPatched(pendingFor(fakeExpressions), emojiStoreModule);
-    const store = Object.assign(new EmojiStore(), { frecent: Object.values(emojis) });
-    assert.deepEqual(store.getQuickReactionEmojis(channel, 3), [emojis["5002"]]);
   });
 
   it("sends locked emojis and stickers as links, and leaves usable ones alone", async () => {
@@ -133,19 +139,27 @@ describe("FakeExpressions", () => {
   });
 
   it("prepares messages and edits before Fluxer sends them, and can cancel both", async () => {
-    const factory = compile(`function(module){
+    const { send, edit, events } = runPatched(
+      pendingFor(fakeExpressions),
+      compile(`function(module){
       const events=[],F={debug(){}};
       const Q={A:{consumeLocalSendReservation:()=>!0,rejectLocalRateLimitedSend:(...values)=>events.push(["recover",...values])}};
       async function send(e,t){if(!Q.A.consumeLocalSendReservation(e,t.nonce))return Q.A.rejectLocalRateLimitedSend(e,t.nonce,t.hasAttachments),null;let r={content:t.content,stickers:t.stickers};F.debug(\`Enqueueing message for channel \${e}\`);return r}
       async function edit(e,t,a,o,l,u){F.debug(\`Editing message \${t} in channel \${e}\`);return{content:a}}
       module.exports={send,edit,events};
-    }`);
-    const { send, edit, events } = runPatched(pendingFor(fakeExpressions), factory);
-    const sticker = { id: "6001", name: "hello", animated: false };
-    assert.deepEqual(await send("300", { nonce: "1", content: "", stickers: [sticker] }), {
-      content: `[hello](${STICKER_LINK})`,
-      stickers: [],
-    });
+    }`),
+    );
+    assert.deepEqual(
+      await send("300", {
+        nonce: "1",
+        content: "",
+        stickers: [{ id: "6001", name: "hello", animated: false }],
+      }),
+      {
+        content: `[hello](${STICKER_LINK})`,
+        stickers: [],
+      },
+    );
     assert.deepEqual(await edit("300", "9", "<a:wave:5001>"), { content: `[wave](${EMOJI_LINK})` });
 
     resetPatching({ ...fakeExpressions, preSend: async () => false, preEdit: async () => false });
@@ -173,10 +187,12 @@ describe("FakeExpressions", () => {
   });
 
   it("shows fake emoji links as emojis and drops fake sticker links", () => {
-    const parseModule = compile(
-      "function(e,t,n){const i={t:e=>e},a={s:class{constructor(e){this.content=e}parse(){return{nodes:this.content.split(/( )/).filter(Boolean).map(e=>{let t=/^\\[.+\\]\\((.+)\\)$/.exec(e);return t||e.startsWith('http')?{type:'Link',url:t?t[1]:e,escaped:!1}:{type:'Text',content:e}})}}}};let r=new Map;function d(e,t){r.set(e,t)}const x={Kd:function({content:e,context:t}){let n=`${t}\\0${e}`,o=r.get(n);if(void 0!==o)return o;let l=(0,i.t)(t),u=new a.s(e,l).parse();return d(n,u),u}};e.exports=x.Kd}",
+    const parse = runPatched(
+      pendingFor(fakeExpressions),
+      compile(
+        "function(e,t,n){const i={t:e=>e},a={s:class{constructor(e){this.content=e}parse(){return{nodes:this.content.split(/( )/).filter(Boolean).map(e=>{let t=/^\\[.+\\]\\((.+)\\)$/.exec(e);return t||e.startsWith('http')?{type:'Link',url:t?t[1]:e,escaped:!1}:{type:'Text',content:e}})}}}};let r=new Map;function d(e,t){r.set(e,t)}const x={Kd:function({content:e,context:t}){let n=`${t}\\0${e}`,o=r.get(n);if(void 0!==o)return o;let l=(0,i.t)(t),u=new a.s(e,l).parse();return d(n,u),u}};e.exports=x.Kd}",
+      ),
     );
-    const parse = runPatched(pendingFor(fakeExpressions), parseModule);
     const nodes = (content: string) => parse({ content, context: 0 }).nodes;
     const emoji = {
       type: "Emoji",
@@ -212,13 +228,14 @@ describe("FakeExpressions", () => {
   });
 
   it("shows fake sticker links as stickers and hides the previews of fake links", () => {
-    const jsx = "{jsx:(type,props)=>props}";
-    const attachmentsModule = compile(
-      `function(e,t,n){const a=${jsx},rW={ye:0},sN=0,rg=0,l=!1,n2=()=>{};` +
-        'e.exports=t=>[t.stickers&&t.stickers.length>0&&(0,a.jsx)("div",{className:rW.ye,"data-flx":"channel.message-attachments.stickers-container",children:t.stickers.map(i=>(0,a.jsx)(sN,{sticker:i,message:t,"data-flx":"channel.message-attachments.sticker-item"},i.id))}),' +
-        't.embeds.map((e,i)=>{let r=`${e.id}-${i}`;return(0,a.jsx)(rg,{embed:e,message:t,embedIndex:i,onDelete:n2,isPreview:l,"data-flx":"channel.message-attachments.embed"},r)})]}',
+    const render = runPatched(
+      pendingFor(fakeExpressions),
+      compile(
+        `function(e,t,n){const a=${"{jsx:(type,props)=>props}"},rW={ye:0},sN=0,rg=0,l=!1,n2=()=>{};` +
+          'e.exports=t=>[t.stickers&&t.stickers.length>0&&(0,a.jsx)("div",{className:rW.ye,"data-flx":"channel.message-attachments.stickers-container",children:t.stickers.map(i=>(0,a.jsx)(sN,{sticker:i,message:t,"data-flx":"channel.message-attachments.sticker-item"},i.id))}),' +
+          't.embeds.map((e,i)=>{let r=`${e.id}-${i}`;return(0,a.jsx)(rg,{embed:e,message:t,embedIndex:i,onDelete:n2,isPreview:l,"data-flx":"channel.message-attachments.embed"},r)})]}',
+      ),
     );
-    const render = runPatched(pendingFor(fakeExpressions), attachmentsModule);
     const image = (url: string) => ({ id: "1", type: "image", url });
     const shown = (content: string, embeds: object[] = [], stickers?: object[]) => {
       const [stickerList, embedList] = render({ content, embeds, stickers });
@@ -261,11 +278,13 @@ describe("FakeExpressions", () => {
 
   it("says in the info card that an emoji or sticker is fake", () => {
     const jsx = "{jsx:(type,props)=>props,jsxs:(type,props)=>props}";
-    const cardModule = compile(
-      `function(m,t,n){const i=${jsx},l={},o={_:e=>e},F={emoji:"From another server.",sticker:"From another server."};` +
-        'm.exports=function(e){let c="default_emoji"===e.kind?null:e.kind,d="default_emoji"===e.kind?null:e.expressionId;return(0,i.jsxs)("div",{className:l.Nr,"data-flx":"expressions.expression-info-card.card",children:[(0,i.jsxs)("div",{className:l.Gd,children:[(0,i.jsxs)("div",{className:l.g5,children:[(0,i.jsx)("span",{className:l.UU,"data-flx":"expressions.expression-info-card.name",children:d}),(0,i.jsx)("span",{className:l.h_,"data-flx":"expressions.expression-info-card.description",children:null==c?o._("Default"):o._(F[c])})]})]}),null!=c]})}}',
+    const card = runPatched(
+      pendingFor(fakeExpressions),
+      compile(
+        `function(m,t,n){const i=${jsx},l={},o={_:e=>e},F={emoji:"From another server.",sticker:"From another server."};` +
+          'm.exports=function(e){let c="default_emoji"===e.kind?null:e.kind,d="default_emoji"===e.kind?null:e.expressionId;return(0,i.jsxs)("div",{className:l.Nr,"data-flx":"expressions.expression-info-card.card",children:[(0,i.jsxs)("div",{className:l.Gd,children:[(0,i.jsxs)("div",{className:l.g5,children:[(0,i.jsx)("span",{className:l.UU,"data-flx":"expressions.expression-info-card.name",children:d}),(0,i.jsx)("span",{className:l.h_,"data-flx":"expressions.expression-info-card.description",children:null==c?o._("Default"):o._(F[c])})]})]}),null!=c]})}}',
+      ),
     );
-    const card = runPatched(pendingFor(fakeExpressions), cardModule);
     const description = (props: object) => card(props).children[0].children[0].children[1].children;
     assert.equal(description({ kind: "emoji", expressionId: "5001" }), "From another server.");
     assert.equal(
@@ -273,20 +292,26 @@ describe("FakeExpressions", () => {
       "From another server. This is a fake sticker and looks like a real sticker only for you. People without the plugin see a link.",
     );
 
-    const stickerModule = compile(
-      `function(m,t,n){const a=${jsx},si={N:0},h=null,p="url";` +
-        'm.exports=e=>({renderCard:({onClose:t})=>{var n;return(0,a.jsx)(si.N,{kind:"sticker",expressionId:e.id,guildId:null!=(n=null==h?void 0:h.guildId)?n:null,displayName:e.name,previewUrl:p,onClose:t,"data-flx":"channel.message-attachments.sticker-item.expression-info-card"})}})}',
+    const stickerItem = runPatched(
+      pendingFor(fakeExpressions),
+      compile(
+        `function(m,t,n){const a=${jsx},si={N:0},h=null,p="url";` +
+          'm.exports=e=>({renderCard:({onClose:t})=>{var n;return(0,a.jsx)(si.N,{kind:"sticker",expressionId:e.id,guildId:null!=(n=null==h?void 0:h.guildId)?n:null,displayName:e.name,previewUrl:p,onClose:t,"data-flx":"channel.message-attachments.sticker-item.expression-info-card"})}})}',
+      ),
     );
-    const stickerItem = runPatched(pendingFor(fakeExpressions), stickerModule);
     assert.equal(stickerItem({ id: "6001", fake: true }).renderCard({}).influxFake, true);
     assert.equal(stickerItem({ id: "6002" }).renderCard({}).influxFake, undefined);
 
-    const emojiModule = compile(
-      `function(m,t,n){const i=${jsx},T={N:0},X=null,B="url";` +
-        'm.exports=function({node:e,id:t,options:n}){let A={id:e.kind.id,name:e.kind.name};return{renderCard:({onClose:e})=>null!=A.id?(0,i.jsx)(T.N,{kind:"emoji",expressionId:A.id,guildId:null!=X?X:null,displayName:A.name,previewUrl:B,onClose:e,"data-flx":"messaging.markdown.renderers.emoji-renderer.expression-info-card.custom"}):null}}}',
+    assert.equal(
+      runPatched(
+        pendingFor(fakeExpressions),
+        compile(
+          `function(m,t,n){const i=${jsx},T={N:0},X=null,B="url";` +
+            'm.exports=function({node:e,id:t,options:n}){let A={id:e.kind.id,name:e.kind.name};return{renderCard:({onClose:e})=>null!=A.id?(0,i.jsx)(T.N,{kind:"emoji",expressionId:A.id,guildId:null!=X?X:null,displayName:A.name,previewUrl:B,onClose:e,"data-flx":"messaging.markdown.renderers.emoji-renderer.expression-info-card.custom"}):null}}}',
+        ),
+      )({ node: { kind: { id: "5001", name: "wave" }, fake: true } }).renderCard({ onClose() {} })
+        .influxFake,
+      true,
     );
-    const emojiRenderer = runPatched(pendingFor(fakeExpressions), emojiModule);
-    const node = { kind: { id: "5001", name: "wave" }, fake: true };
-    assert.equal(emojiRenderer({ node }).renderCard({ onClose() {} }).influxFake, true);
   });
 });

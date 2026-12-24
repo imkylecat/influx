@@ -1,7 +1,6 @@
 import { Logger } from "../utils/Logger";
 
 const logger = new Logger("DataStore");
-const DATABASE_NAME = "Influx";
 const STORE_NAME = "data";
 
 const factory: IDBFactory | null = (() => {
@@ -20,7 +19,7 @@ function openDatabase(): Promise<IDBDatabase> {
       reject(new Error("No IndexedDB available"));
       return;
     }
-    const request = factory.open(DATABASE_NAME, 1);
+    const request = factory.open("Influx", 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

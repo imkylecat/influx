@@ -3,7 +3,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promi
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-import type { BuildConfig, BunPlugin } from "bun";
+import type { BuildConfig } from "bun";
 
 import { influxDataDirectory } from "../src/shared/paths";
 import { DESKTOP_ASSETS } from "../src/shared/release";
@@ -11,51 +11,12 @@ import { DESKTOP_ASSETS } from "../src/shared/release";
 const root = path.dirname(import.meta.dir);
 const dist = path.join(root, "dist");
 const pluginsDirectory = path.join(root, "src/plugins");
-const watch = process.argv.includes("--watch");
 const release = process.argv.includes("--release");
 const developmentInstallDirectory = path.join(influxDataDirectory(), "development");
 
 const { version } = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
 
-const pluginDiscovery: BunPlugin = {
-  name: "plugin-discovery",
-  setup(build) {
-    build.onResolve({ filter: /^~plugins$/ }, () => ({
-      path: "~plugins",
-      namespace: "influx-plugins",
-    }));
-    build.onLoad({ filter: /.*/, namespace: "influx-plugins" }, async () => {
-      const entries: string[] = [];
-      for (const directory of (await readdir(pluginsDirectory, { withFileTypes: true })).filter(
-        (entry) => entry.isDirectory(),
-      )) {
-        const entry = ["index.ts", "index.tsx"]
-          .map((file) => path.join(pluginsDirectory, directory.name, file))
-          .find(existsSync);
-        if (entry) entries.push(entry);
-      }
-      const imports = entries
-        .map((entry, index) => `import plugin${index} from ${JSON.stringify(entry)};`)
-        .join("\n");
-      return {
-        contents: `${imports}\nexport default [${entries.map((_, index) => `plugin${index}`).join(", ")}];`,
-        loader: "ts",
-      };
-    });
-  },
-};
-
 const styleSheets = new Map<string, string>();
-
-const styles: BunPlugin = {
-  name: "styles",
-  setup(build) {
-    build.onLoad({ filter: /\.css$/ }, ({ path: file }) => ({
-      contents: styleSheets.get(file)!,
-      loader: "text",
-    }));
-  },
-};
 
 async function bundleStyles(): Promise<void> {
   styleSheets.clear();
@@ -63,8 +24,10 @@ async function bundleStyles(): Promise<void> {
     cwd: path.join(root, "src"),
     absolute: true,
   })) {
-    const result = await Bun.build({ entrypoints: [file], minify: release });
-    styleSheets.set(file, await result.outputs[0].text());
+    styleSheets.set(
+      file,
+      await (await Bun.build({ entrypoints: [file], minify: release })).outputs[0].text(),
+    );
   }
 }
 
@@ -82,7 +45,45 @@ const renderer = (target: "desktop" | "extension"): BuildConfig => ({
   naming: "renderer.js",
   format: "iife",
   target: "browser",
-  plugins: [pluginDiscovery, styles],
+  plugins: [
+    {
+      name: "plugin-discovery",
+      setup(build) {
+        build.onResolve({ filter: /^~plugins$/ }, () => ({
+          path: "~plugins",
+          namespace: "influx-plugins",
+        }));
+        build.onLoad({ filter: /.*/, namespace: "influx-plugins" }, async () => {
+          const entries: string[] = [];
+          for (const directory of (await readdir(pluginsDirectory, { withFileTypes: true })).filter(
+            (entry) => entry.isDirectory(),
+          )) {
+            const entry = ["index.ts", "index.tsx"]
+              .map((file) => path.join(pluginsDirectory, directory.name, file))
+              .find(existsSync);
+            if (entry) entries.push(entry);
+          }
+          return {
+            contents: `${entries
+              .map((entry, index) => `import plugin${index} from ${JSON.stringify(entry)};`)
+              .join(
+                "\n",
+              )}\nexport default [${entries.map((_, index) => `plugin${index}`).join(", ")}];`,
+            loader: "ts",
+          };
+        });
+      },
+    },
+    {
+      name: "styles",
+      setup(build) {
+        build.onLoad({ filter: /\.css$/ }, ({ path: file }) => ({
+          contents: styleSheets.get(file)!,
+          loader: "text",
+        }));
+      },
+    },
+  ],
   jsx: {
     runtime: "classic",
     factory: "React.createElement",
@@ -99,30 +100,32 @@ const desktop = {
   external: ["electron", "original-fs"],
 } satisfies Partial<BuildConfig>;
 
-const builds: BuildConfig[] = [
-  renderer("desktop"),
-  renderer("extension"),
-  {
-    ...desktop,
-    entrypoints: [path.join(root, "src/desktop/main.ts")],
-    banner: "var INFLUX_DIRECTORY = __dirname;",
-  },
-  { ...desktop, entrypoints: [path.join(root, "src/desktop/preload.ts")] },
-];
-
 async function buildAll(): Promise<void> {
   await mkdir(path.join(dist, "extension"), { recursive: true });
   await cp(path.join(root, "src/extension/rules.json"), path.join(dist, "extension/rules.json"));
-  const manifest = JSON.parse(
-    await readFile(path.join(root, "src/extension/manifest.json"), "utf8"),
-  );
   await writeFile(
     path.join(dist, "extension/manifest.json"),
-    `${JSON.stringify({ ...manifest, version }, null, "\t")}\n`,
+    `${JSON.stringify(
+      {
+        ...JSON.parse(await readFile(path.join(root, "src/extension/manifest.json"), "utf8")),
+        version,
+      },
+      null,
+      "\t",
+    )}\n`,
   );
 
   await bundleStyles();
-  const results = await Promise.all(builds.map((options) => Bun.build(options)));
+  const results = await Promise.all([
+    Bun.build(renderer("desktop")),
+    Bun.build(renderer("extension")),
+    Bun.build({
+      ...desktop,
+      entrypoints: [path.join(root, "src/desktop/main.ts")],
+      banner: "var INFLUX_DIRECTORY = __dirname;",
+    }),
+    Bun.build({ ...desktop, entrypoints: [path.join(root, "src/desktop/preload.ts")] }),
+  ]);
   for (const result of results) {
     for (const log of result.logs) console.error(log);
   }
@@ -145,28 +148,29 @@ async function buildAll(): Promise<void> {
 
 async function sourceSnapshot(): Promise<string> {
   async function scan(directory: string): Promise<string[]> {
-    const entries = await readdir(directory, { withFileTypes: true });
-    const files = await Promise.all(
-      entries.map(async (entry) => {
-        const file = path.join(directory, entry.name);
-        return entry.isDirectory() ? scan(file) : [file];
-      }),
-    );
-    return files.flat();
+    return (
+      await Promise.all(
+        (await readdir(directory, { withFileTypes: true })).map(async (entry) => {
+          const file = path.join(directory, entry.name);
+          return entry.isDirectory() ? scan(file) : [file];
+        }),
+      )
+    ).flat();
   }
-  const files = [...(await scan(path.join(root, "src"))), path.join(root, "tsconfig.json")];
   return JSON.stringify(
     await Promise.all(
-      files.sort().map(async (file) => {
-        const stats = await stat(file);
-        return [file, stats.mtimeMs, stats.ctimeMs, stats.size];
-      }),
+      [...(await scan(path.join(root, "src"))), path.join(root, "tsconfig.json")]
+        .sort()
+        .map(async (file) => {
+          const stats = await stat(file);
+          return [file, stats.mtimeMs, stats.ctimeMs, stats.size];
+        }),
     ),
   );
 }
 
 await rm(dist, { recursive: true, force: true });
-if (watch) {
+if (process.argv.includes("--watch")) {
   let previous = "";
   console.log("Watching for changes...");
   while (true) {

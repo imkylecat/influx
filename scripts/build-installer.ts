@@ -5,7 +5,6 @@ import { $ } from "bun";
 
 const root = path.dirname(import.meta.dir);
 const outputDirectory = path.join(root, "dist", "release");
-const entry = path.join(root, "scripts", "inject.ts");
 
 const TARGETS = [
   { target: "bun-darwin-arm64", file: "influx-installer-macos-arm64" },
@@ -24,7 +23,7 @@ if (targets.length === 0) throw new Error(`No installer target for ${hostTarget}
 await mkdir(outputDirectory, { recursive: true });
 for (const { target, file } of targets) {
   const outfile = path.join(outputDirectory, file);
-  await $`${process.execPath} build ${entry} --compile --minify --target=${target} --outfile ${outfile}`;
+  await $`${process.execPath} build ${path.join(root, "scripts", "inject.ts")} --compile --minify --target=${target} --outfile ${outfile}`;
   if (target.startsWith("bun-darwin")) {
     if (process.platform === "darwin") {
       await $`codesign --force --sign - ${outfile}`.quiet();

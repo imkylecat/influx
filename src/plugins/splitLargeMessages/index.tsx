@@ -11,8 +11,6 @@ interface PendingMessages {
   timeout: ReturnType<typeof setTimeout>;
 }
 
-const SEND_TIMEOUT = 30_000;
-
 const pending = new Map<string, PendingMessages>();
 const wrappedSends = new WeakMap<SendMessage, SendMessage>();
 let stopListening: (() => void) | undefined;
@@ -51,7 +49,7 @@ function sendAfterNext(channelId: string, send: SendMessage, remaining: string[]
     timeout: setTimeout(() => {
       pending.delete(channelId);
       showToast("error", "Could not send the rest of your message.");
-    }, SEND_TIMEOUT),
+    }, 30_000),
   });
 }
 

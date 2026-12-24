@@ -4,12 +4,7 @@ import { Logger } from "../utils/Logger";
 import { moduleCache, onModuleLoaded, webpackRequire } from "./patchWebpack";
 import type { ModuleId, WebpackModule } from "./types";
 
-const logger = new Logger("Finders");
-
 type Filter = (value: any) => boolean;
-
-const PROBE_PROPERTY = "__influxProbe__";
-const answersEverything = (value: any): boolean => value[PROBE_PROPERTY] !== undefined;
 
 function sourceMatches(source: string, code: ReadonlyArray<string | RegExp>): boolean {
   return code.every((part) =>
@@ -24,7 +19,7 @@ export const filters = {
       value != null &&
       (typeof value === "object" || typeof value === "function") &&
       properties.every((property) => value[property] !== undefined) &&
-      !answersEverything(value),
+      value.__influxProbe__ === undefined,
 
   byCode:
     (...code: Array<string | RegExp>): Filter =>
@@ -80,10 +75,6 @@ export function waitFor(filter: Filter, callback: (value: any) => void): void {
   });
 }
 
-const isComponent = (value: any): boolean =>
-  typeof value === "function" ||
-  (value != null && typeof value === "object" && typeof value.$$typeof === "symbol");
-
 function unwrapComponent(component: any): any {
   for (let depth = 0; depth < 5 && component != null && typeof component === "object"; depth++) {
     component = component.render ?? component.type;
@@ -105,10 +96,14 @@ function* componentsByModule(code: string): Generator<any[]> {
     try {
       exports = webpackRequire!(id);
     } catch (error) {
-      logger.error(`Requiring module ${id} for component lookup threw`, error);
+      new Logger("Finders").error(`Requiring module ${id} for component lookup threw`, error);
       continue;
     }
-    yield [...exportCandidates({ exports })].filter(isComponent);
+    yield [...exportCandidates({ exports })].filter(
+      (value: any): boolean =>
+        typeof value === "function" ||
+        (value != null && typeof value === "object" && typeof value.$$typeof === "symbol"),
+    );
   }
 }
 

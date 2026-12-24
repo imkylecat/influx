@@ -19,8 +19,6 @@ import {
   snapshotFromReady,
 } from "./snapshot";
 
-const SELF_ACTION_EXPIRY_MILLISECONDS = 60_000;
-
 const settings = definePluginSettings({
   friends: {
     type: "boolean",
@@ -153,9 +151,8 @@ function onGuildChange(data: GuildWire): void {
 
 function onGuildDelete(data: { id: string; unavailable?: boolean }): void {
   if (data.unavailable || Stores.Guilds()?.getGuild(data.id)?.visiting) return;
-  const known = snapshot && data.id in snapshot.guilds;
   const name = snapshot?.guilds[data.id] ?? Stores.Guilds()?.getGuild(data.id)?.name ?? null;
-  if (snapshot && known) {
+  if (snapshot && data.id in snapshot.guilds) {
     delete snapshot.guilds[data.id];
     saveSnapshot();
   }
@@ -179,19 +176,6 @@ function onGroupDelete(data: ChannelWire): void {
   if (consumeSelfAction(data.id)) return;
   report({ kind: "group", name }, false);
 }
-
-const LISTENERS: Record<string, (data: any) => void> = {
-  READY: onReady,
-  RELATIONSHIP_ADD: onRelationshipChange,
-  RELATIONSHIP_UPDATE: onRelationshipChange,
-  RELATIONSHIP_REMOVE: onRelationshipRemove,
-  GUILD_CREATE: onGuildChange,
-  GUILD_UPDATE: onGuildChange,
-  GUILD_DELETE: onGuildDelete,
-  CHANNEL_CREATE: onGroupChange,
-  CHANNEL_UPDATE: onGroupChange,
-  CHANNEL_DELETE: onGroupDelete,
-};
 
 export default definePlugin({
   name: "RelationshipNotifier",
@@ -258,13 +242,24 @@ export default definePlugin({
     consumeSelfAction(id);
     selfActions.set(
       id,
-      setTimeout(() => selfActions.delete(id), SELF_ACTION_EXPIRY_MILLISECONDS),
+      setTimeout(() => selfActions.delete(id), 60_000),
     );
     return id;
   },
 
   start() {
-    stopListening = onGatewayEvents(this.name, LISTENERS);
+    stopListening = onGatewayEvents(this.name, {
+      READY: onReady,
+      RELATIONSHIP_ADD: onRelationshipChange,
+      RELATIONSHIP_UPDATE: onRelationshipChange,
+      RELATIONSHIP_REMOVE: onRelationshipRemove,
+      GUILD_CREATE: onGuildChange,
+      GUILD_UPDATE: onGuildChange,
+      GUILD_DELETE: onGuildDelete,
+      CHANNEL_CREATE: onGroupChange,
+      CHANNEL_UPDATE: onGroupChange,
+      CHANNEL_DELETE: onGroupDelete,
+    });
   },
 
   stop() {

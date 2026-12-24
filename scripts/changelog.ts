@@ -9,8 +9,10 @@ if (!version) {
   process.exit(1);
 }
 
-const changelog = readFileSync(path.join(import.meta.dir, "..", "CHANGELOG.md"), "utf8");
-const section = changelogSection(changelog, version);
+const section = changelogSection(
+  readFileSync(path.join(import.meta.dir, "..", "CHANGELOG.md"), "utf8"),
+  version,
+);
 if (!section) {
   console.error(`CHANGELOG.md has no entry for ${version}`);
   process.exit(1);

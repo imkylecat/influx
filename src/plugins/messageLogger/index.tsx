@@ -25,19 +25,8 @@ import { type LoadedWindow, mergeDeleted, type PastEdit, publicUser, readSavedLo
 import STYLES from "./styles.css" with { type: "text" };
 
 const DELETED_FLAG = 1 << 30;
-const MAXIMUM_EDITED_MESSAGES = 2000;
-const MAXIMUM_SAVED_DELETED_MESSAGES = 1000;
-const SAVE_DELAY_MILLISECONDS = 1_000;
 const DATA_KEY = "MessageLogger";
 const logger = new Logger("MessageLogger");
-
-const DELETED_MESSAGE_ACTIONS = new Set([
-  "view_reactions",
-  "copy_message",
-  "message_speak",
-  "message_copy_id",
-  "debug_message",
-]);
 
 const settings = definePluginSettings({
   logDeletes: {
@@ -102,7 +91,7 @@ function writeLogs() {
 }
 
 function scheduleSave() {
-  if (settings.store.saveLogs) saveTimer ??= setTimeout(writeLogs, SAVE_DELAY_MILLISECONDS);
+  if (settings.store.saveLogs) saveTimer ??= setTimeout(writeLogs, 1_000);
 }
 
 async function loadLogs() {
@@ -132,7 +121,7 @@ function onSavingChange() {
 function addSavedDeleted(wire: MessageWire) {
   savedDeleted.delete(wire.id);
   savedDeleted.set(wire.id, wire);
-  if (savedDeleted.size > MAXIMUM_SAVED_DELETED_MESSAGES) {
+  if (savedDeleted.size > 1000) {
     savedDeleted.delete(savedDeleted.keys().next().value!);
   }
 }
@@ -162,9 +151,8 @@ function saveDeleted(message: FluxerMessage) {
 }
 
 function withCurrentUsers(wire: MessageWire): MessageWire {
-  const users = Stores.Users();
   return withUsers(wire, (user) => {
-    const current = users?.getUser(user.id)?.toJSON();
+    const current = Stores.Users()?.getUser(user.id)?.toJSON();
     return current ? publicUser({ ...user, ...current }) : user;
   });
 }
@@ -172,7 +160,7 @@ function withCurrentUsers(wire: MessageWire): MessageWire {
 function setEdits(id: string, edits: readonly PastEdit[]) {
   editHistory.delete(id);
   if (edits.length) editHistory.set(id, edits);
-  if (editHistory.size > MAXIMUM_EDITED_MESSAGES) {
+  if (editHistory.size > 2000) {
     editHistory.delete(editHistory.keys().next().value!);
   }
   for (const listener of editListeners) listener();
@@ -213,18 +201,16 @@ const PastEdits = withErrorBoundary(
   }) {
     const edits = React.useSyncExternalStore(subscribeToEdits, () => editHistory.get(message.id));
     if (!settings.store.logEdits || !edits?.length) return null;
-    const pastEditClass = nativeClasses("Message.module__messageSending___");
-    const editedClass = nativeClasses("Message.module__editedTimestamp___");
-    const label = (
-      <span className={nativeClasses("Message.module__editedLabel___")}>(past edit)</span>
-    );
     return (
       <>
         {edits.map((edit, index) => (
-          <div key={index} className={pastEditClass}>
+          <div key={index} className={nativeClasses("Message.module__messageSending___")}>
             <Markdown content={edit.content} options={options} />
-            <Components.TimestampWithTooltip date={edit.timestamp} className={editedClass}>
-              {label}
+            <Components.TimestampWithTooltip
+              date={edit.timestamp}
+              className={nativeClasses("Message.module__editedTimestamp___")}
+            >
+              <span className={nativeClasses("Message.module__editedLabel___")}>(past edit)</span>
             </Components.TimestampWithTooltip>
           </div>
         ))}
@@ -377,13 +363,16 @@ export default definePlugin({
   withDeleted(window: LoadedWindow, current: FluxerChannelMessages): MessageWire[] {
     if (!settings.store.logDeletes || !settings.store.saveLogs) return window.messages;
     try {
-      const saved = [...savedDeleted.values()].filter(
-        (wire) => wire.channel_id === window.channelId,
+      return mergeDeleted(
+        window,
+        [...savedDeleted.values()]
+          .filter((wire) => wire.channel_id === window.channelId)
+          .map(withCurrentUsers),
+        {
+          oldest: current.first()?.id,
+          newest: current.last()?.id,
+        },
       );
-      return mergeDeleted(window, saved.map(withCurrentUsers), {
-        oldest: current.first()?.id,
-        newest: current.last()?.id,
-      });
     } catch (error) {
       logger.error("Failed to restore deleted messages", error);
       return window.messages;
@@ -400,7 +389,17 @@ export default definePlugin({
     if (!this.isDeleted(message)) return groups;
     return groups.map((group) => ({
       ...group,
-      items: group.items.filter((item) => item.id && DELETED_MESSAGE_ACTIONS.has(item.id)),
+      items: group.items.filter(
+        (item) =>
+          item.id &&
+          [
+            "view_reactions",
+            "copy_message",
+            "message_speak",
+            "message_copy_id",
+            "debug_message",
+          ].includes(item.id),
+      ),
     }));
   },
 

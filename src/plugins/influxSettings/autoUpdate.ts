@@ -3,8 +3,6 @@ import { showToast } from "@webpack/common";
 
 import { settings } from "./settings";
 
-const STARTUP_DELAY_MILLISECONDS = 15_000;
-
 export let autoUpdateTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function scheduleAutoUpdate(): void {
@@ -21,5 +19,5 @@ export function scheduleAutoUpdate(): void {
     } else {
       showToast("error", `Influx couldn't update: ${install.error}`);
     }
-  }, STARTUP_DELAY_MILLISECONDS);
+  }, 15_000);
 }

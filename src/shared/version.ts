@@ -1,6 +1,5 @@
 export const INFLUX_REPOSITORY = "imkylecat/influx";
 export const RELEASES_URL = `https://github.com/${INFLUX_REPOSITORY}/releases`;
-export const LATEST_RELEASE_API = `https://api.github.com/repos/${INFLUX_REPOSITORY}/releases/latest`;
 
 export function compareVersions(first: string, second: string): number {
   const parse = (version: string) =>

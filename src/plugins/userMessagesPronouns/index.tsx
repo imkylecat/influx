@@ -36,9 +36,6 @@ interface Entry {
   time: number;
 }
 
-const REFRESH_MILLISECONDS = 60 * 60_000;
-const MAXIMUM_REQUESTS = 4;
-
 const known = new Map<string, Entry>();
 const queued = new Set<string>();
 const waiting: Array<() => Promise<unknown>> = [];
@@ -53,8 +50,11 @@ function remember(userId: string, guildId: string | undefined, pronouns: string 
 function pronounsOf(userId: string, guildId?: string): string | null | undefined {
   const profile = Stores.UserProfile()?.getProfile(userId, guildId);
   if (profile) {
-    const pronouns = profile.guildMemberProfile?.pronouns || profile.userProfile.pronouns;
-    remember(userId, guildId, pronouns || null);
+    remember(
+      userId,
+      guildId,
+      profile.guildMemberProfile?.pronouns || profile.userProfile.pronouns || null,
+    );
   }
   return known.get(keyOf(userId, guildId))?.pronouns;
 }
@@ -70,7 +70,7 @@ async function load(userId: string, guildId?: string): Promise<void> {
 }
 
 function runWaiting(): void {
-  while (running < MAXIMUM_REQUESTS && waiting.length > 0) {
+  while (running < 4 && waiting.length > 0) {
     running++;
     void waiting.shift()!().finally(() => {
       running--;
@@ -82,8 +82,7 @@ function runWaiting(): void {
 function request(userId: string, guildId?: string, force?: boolean): void {
   const key = keyOf(userId, guildId);
   const entry = known.get(key);
-  const fresh = !force && entry && Date.now() - entry.time < REFRESH_MILLISECONDS;
-  if (fresh || queued.has(key)) return;
+  if ((!force && entry && Date.now() - entry.time < 60 * 60_000) || queued.has(key)) return;
   queued.add(key);
   waiting.push(() => load(userId, guildId).finally(() => queued.delete(key)));
   runWaiting();
@@ -95,7 +94,6 @@ const Pronouns = withErrorBoundary(
     useSettings();
     const { author } = message;
     const guildId = message.guildId ?? Stores.Channels()?.getChannel(message.channelId)?.guildId;
-    const pronouns = pronounsOf(author.id, guildId);
     const shown =
       !author.bot &&
       !author.system &&
@@ -105,14 +103,15 @@ const Pronouns = withErrorBoundary(
       if (shown) request(author.id, guildId);
     }, [shown, author.id, guildId]);
 
-    const text = pronouns?.trim().replace(/\n+/g, "");
+    const text = pronounsOf(author.id, guildId)?.trim().replace(/\n+/g, "");
     if (!shown || !text) return null;
-    const label = (
-      <span className={nativeClasses("Message.module__messageTimestamp___")}>
-        • {settings.store.pronounsFormat === "lowercase" ? text.toLowerCase() : text}
-      </span>
+    return (
+      <Components.Tooltip text="Pronouns">
+        <span className={nativeClasses("Message.module__messageTimestamp___")}>
+          • {settings.store.pronounsFormat === "lowercase" ? text.toLowerCase() : text}
+        </span>
+      </Components.Tooltip>
     );
-    return <Components.Tooltip text="Pronouns">{label}</Components.Tooltip>;
   }),
 );
 

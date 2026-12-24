@@ -36,45 +36,62 @@ describe("MessageLogger saved logs", () => {
   });
 
   it("leaves messages past the end of a page to the page that follows", () => {
-    const newest = { ...page("30", "20"), hasMoreBefore: true };
-    assert.deepEqual(ids(mergeDeleted(newest, saved, {})), ["100", "35", "30", "25", "20"]);
-    const around = { ...page("30", "20"), hasMoreBefore: true, hasMoreAfter: true };
-    assert.deepEqual(ids(mergeDeleted(around, saved, {})), ["30", "25", "20"]);
+    assert.deepEqual(ids(mergeDeleted({ ...page("30", "20"), hasMoreBefore: true }, saved, {})), [
+      "100",
+      "35",
+      "30",
+      "25",
+      "20",
+    ]);
+    assert.deepEqual(
+      ids(
+        mergeDeleted({ ...page("30", "20"), hasMoreBefore: true, hasMoreAfter: true }, saved, {}),
+      ),
+      ["30", "25", "20"],
+    );
     assert.equal(mergeDeleted({ ...page(), hasMoreBefore: true }, saved, {}).length, 0);
   });
 
   it("fills the gap between a page and the messages on screen", () => {
-    const older = { ...page("12", "10"), isBefore: true, hasMoreBefore: true };
-    assert.deepEqual(ids(mergeDeleted(older, saved, { oldest: "20", newest: "30" })), [
-      "15",
-      "12",
-      "10",
-    ]);
-    const oldest = { ...page("12", "10"), isBefore: true };
-    assert.deepEqual(ids(mergeDeleted(oldest, saved, { oldest: "20", newest: "30" })), [
-      "15",
-      "12",
-      "10",
-      "5",
-    ]);
-    const newer = { ...page("40", "32"), isAfter: true };
-    assert.deepEqual(ids(mergeDeleted(newer, saved, { oldest: "20", newest: "30" })), [
-      "100",
-      "40",
-      "35",
-      "32",
-    ]);
+    assert.deepEqual(
+      ids(
+        mergeDeleted({ ...page("12", "10"), isBefore: true, hasMoreBefore: true }, saved, {
+          oldest: "20",
+          newest: "30",
+        }),
+      ),
+      ["15", "12", "10"],
+    );
+    assert.deepEqual(
+      ids(
+        mergeDeleted({ ...page("12", "10"), isBefore: true }, saved, {
+          oldest: "20",
+          newest: "30",
+        }),
+      ),
+      ["15", "12", "10", "5"],
+    );
+    assert.deepEqual(
+      ids(
+        mergeDeleted({ ...page("40", "32"), isAfter: true }, saved, { oldest: "20", newest: "30" }),
+      ),
+      ["100", "40", "35", "32"],
+    );
   });
 
   it("keeps Fluxer's copy of a message it still sends", () => {
     const loaded = page("25", "20");
-    const merged = mergeDeleted(loaded, [{ ...wire("25"), flags: 1 << 30 }], {});
-    assert.deepEqual(merged, loaded.messages);
+    assert.deepEqual(
+      mergeDeleted(loaded, [{ ...wire("25"), flags: 1 << 30 }], {}),
+      loaded.messages,
+    );
   });
 
   it("keeps only the public details of a user", () => {
-    const user = { id: "1", username: "alex", avatar: null, email: "alex@example.com", bio: "Hi" };
-    assert.deepEqual(publicUser(user), { id: "1", username: "alex", avatar: null });
+    assert.deepEqual(
+      publicUser({ id: "1", username: "alex", avatar: null, email: "alex@example.com", bio: "Hi" }),
+      { id: "1", username: "alex", avatar: null },
+    );
   });
 
   it("drops saved logs it can't read", () => {

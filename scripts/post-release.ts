@@ -3,9 +3,6 @@ import path from "node:path";
 
 import { changelogSection, toEmbedMarkdown } from "../src/shared/changelog";
 
-const EMBED_DESCRIPTION_MAXIMUM_LENGTH = 4096;
-const INFLUX_PURPLE = 0x7b5cff;
-
 const webhookUrl = process.env.FLUXER_WEBHOOK_URL;
 const version = process.argv[2]?.replace(/^v/, "");
 const releaseUrl = process.argv[3];
@@ -19,9 +16,6 @@ if (!version || !releaseUrl) {
   process.exit(1);
 }
 
-const changelog = readFileSync(path.join(import.meta.dir, "..", "CHANGELOG.md"), "utf8");
-const section = changelogSection(changelog, version) ?? "See the release for details.";
-
 const response = await fetch(webhookUrl, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -30,8 +24,15 @@ const response = await fetch(webhookUrl, {
       {
         title: `Influx ${version}`,
         url: releaseUrl,
-        color: INFLUX_PURPLE,
-        description: toEmbedMarkdown(section, EMBED_DESCRIPTION_MAXIMUM_LENGTH, releaseUrl),
+        color: 0x7b5cff,
+        description: toEmbedMarkdown(
+          changelogSection(
+            readFileSync(path.join(import.meta.dir, "..", "CHANGELOG.md"), "utf8"),
+            version,
+          ) ?? "See the release for details.",
+          4096,
+          releaseUrl,
+        ),
       },
     ],
     allowed_mentions: { parse: [] },

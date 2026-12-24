@@ -2,9 +2,6 @@ import { Stores } from "@webpack/common";
 
 import { settings } from "./settings";
 
-const STARTUP_DELAY_MILLISECONDS = 15_000;
-const CHECK_INTERVAL_MILLISECONDS = 60 * 60 * 1000;
-
 export let analyticsTimer: ReturnType<typeof setTimeout> | undefined;
 
 function operatingSystem(): string {
@@ -18,22 +15,24 @@ function operatingSystem(): string {
 function sendDailyStatistics(): void {
   const today = new Date().toISOString().slice(0, 10);
   if (!settings.store.analytics || settings.store.analyticsLastSent === today) return;
-  const sent = navigator.sendBeacon(
-    "https://influx.kylerich.dev/v1/ping",
-    JSON.stringify({
-      influxVersion: INFLUX_VERSION,
-      fluxerVersion: Stores.BuildInfo()?.BUILD_VERSION ?? "unknown",
-      platform: INFLUX_DESKTOP ? "desktop" : "extension",
-      operatingSystem: operatingSystem(),
-    }),
-  );
-  if (sent) settings.store.analyticsLastSent = today;
+  if (
+    navigator.sendBeacon(
+      "https://influx.kylerich.dev/v1/ping",
+      JSON.stringify({
+        influxVersion: INFLUX_VERSION,
+        fluxerVersion: Stores.BuildInfo()?.BUILD_VERSION ?? "unknown",
+        platform: INFLUX_DESKTOP ? "desktop" : "extension",
+        operatingSystem: operatingSystem(),
+      }),
+    )
+  )
+    settings.store.analyticsLastSent = today;
 }
 
-export function scheduleAnalytics(delay = STARTUP_DELAY_MILLISECONDS): void {
+export function scheduleAnalytics(delay = 15_000): void {
   if (INFLUX_DEVELOPMENT) return;
   analyticsTimer = setTimeout(() => {
     sendDailyStatistics();
-    scheduleAnalytics(CHECK_INTERVAL_MILLISECONDS);
+    scheduleAnalytics(60 * 60 * 1000);
   }, delay);
 }

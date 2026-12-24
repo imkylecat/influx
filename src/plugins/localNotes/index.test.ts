@@ -48,36 +48,39 @@ describe("LocalNotes", () => {
   });
 
   it("adds the local action beside Copy User ID without replacing it", () => {
-    const factory = compile(
-      'function(module){const i={jsx:(type,props)=>({type,props})},I={K:"copy"};module.exports=(e,t)=>[(0,i.jsx)(I.K,{user:e,onClose:t,"data-flx":"ui.action-menu.user-context-menu.render-advanced-menu-group.copy-user-id-menu-item"})]}',
-    );
     resetPatching({
       ...localNotes,
       renderMenuItem: (user: unknown, onClose: unknown) => ({ user, onClose }),
     });
     const pending = pendingFor(localNotes);
-    const renderItems = runPatched(pending, factory);
-    assert.equal(pending.length, 1, "only the profile patch is left");
     const user = { id: "10" };
     const close = () => {};
-    const items = renderItems(user, close);
+    const items = runPatched(
+      pending,
+      compile(
+        'function(module){const i={jsx:(type,props)=>({type,props})},I={K:"copy"};module.exports=(e,t)=>[(0,i.jsx)(I.K,{user:e,onClose:t,"data-flx":"ui.action-menu.user-context-menu.render-advanced-menu-group.copy-user-id-menu-item"})]}',
+      ),
+    )(user, close);
+    assert.equal(pending.length, 1, "only the profile patch is left");
     assert.equal(items[0].type, "copy");
     assert.deepEqual(items[1], { user, onClose: close });
   });
 
   it("shows a second note editor on profiles that saves locally", () => {
-    const factory = compile(
-      "function(module){const saved=[],i={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},$={x6:'Trans'},r={_:e=>e.message},ea={h:'textarea'},eo={y:(e,t)=>saved.push([e,t])},H={$:(...e)=>e.join(' ')},D={},s=!1,m={current:{note:''}},l=()=>{};" +
-        'let el={id:"KiJn9B",message:"Note"},eu={id:"hx3d1y",message:"Click to add a note"},' +
-        'ec=(({userId:e,initialNote:t,autoFocus:n,noteRef:a})=>{let u=t;return(0,i.jsxs)("div",{className:D.ZV,"data-flx":"user.user-profile-modal.user-note-editor.div",children:[(0,i.jsx)("span",{className:D.xu,"data-flx":"user.user-profile-modal.user-note-editor.span",children:(0,i.jsx)($.x6,{id:"KiJn9B",message:"Note"})}),(0,i.jsx)(ea.h,{ref:a,"aria-label":r._(el),className:(0,H.$)(D.tb,D._j,s?D.jd:D.EN),maxLength:256,maxRows:8,minRows:2,onBlur:()=>{u!==m.current.note&&eo.y(e,u),l(!1)},placeholder:s?void 0:r._(eu),value:u,"data-flx":"user.user-profile-modal.user-note-editor.textarea-autosize.set-note"})]})});' +
-        'let ep=({user:t,userNote:n,autoFocusNote:a,noteRef:r})=>[(0,i.jsx)(ec,{userId:t.id,initialNote:n,autoFocus:a,noteRef:r,"data-flx":"user.user-profile-modal.profile-content.user-note-editor"})];' +
-        "module.exports={ProfileContent:ep,saved}}",
-    );
     resetPatching({
       ...localNotes,
       renderProfileNote: (userId: string, Editor: unknown) => ({ userId, Editor }),
     });
-    const { ProfileContent, saved } = runPatched(pendingFor(localNotes), factory);
+    const { ProfileContent, saved } = runPatched(
+      pendingFor(localNotes),
+      compile(
+        "function(module){const saved=[],i={jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},$={x6:'Trans'},r={_:e=>e.message},ea={h:'textarea'},eo={y:(e,t)=>saved.push([e,t])},H={$:(...e)=>e.join(' ')},D={},s=!1,m={current:{note:''}},l=()=>{};" +
+          'let el={id:"KiJn9B",message:"Note"},eu={id:"hx3d1y",message:"Click to add a note"},' +
+          'ec=(({userId:e,initialNote:t,autoFocus:n,noteRef:a})=>{let u=t;return(0,i.jsxs)("div",{className:D.ZV,"data-flx":"user.user-profile-modal.user-note-editor.div",children:[(0,i.jsx)("span",{className:D.xu,"data-flx":"user.user-profile-modal.user-note-editor.span",children:(0,i.jsx)($.x6,{id:"KiJn9B",message:"Note"})}),(0,i.jsx)(ea.h,{ref:a,"aria-label":r._(el),className:(0,H.$)(D.tb,D._j,s?D.jd:D.EN),maxLength:256,maxRows:8,minRows:2,onBlur:()=>{u!==m.current.note&&eo.y(e,u),l(!1)},placeholder:s?void 0:r._(eu),value:u,"data-flx":"user.user-profile-modal.user-note-editor.textarea-autosize.set-note"})]})});' +
+          'let ep=({user:t,userNote:n,autoFocusNote:a,noteRef:r})=>[(0,i.jsx)(ec,{userId:t.id,initialNote:n,autoFocus:a,noteRef:r,"data-flx":"user.user-profile-modal.profile-content.user-note-editor"})];' +
+          "module.exports={ProfileContent:ep,saved}}",
+      ),
+    );
     const [native, local] = ProfileContent({ user: { id: "10" }, userNote: "Server note" });
     assert.equal(local.userId, "10");
     assert.equal(local.Editor, native.type);
@@ -90,16 +93,15 @@ describe("LocalNotes", () => {
     assert.deepEqual(saved, [["10", "Server note"]]);
 
     const notes: string[] = [];
-    const influxNote = {
-      label: "Local note",
-      placeholder: "Click to add a local note",
-      maximumLength: MAXIMUM_NOTE_LENGTH,
-      save: (note: string) => notes.push(note),
-    };
     const [localLabel, localField] = local.Editor({
       userId: "10",
       initialNote: "Only here",
-      influxNote,
+      influxNote: {
+        label: "Local note",
+        placeholder: "Click to add a local note",
+        maximumLength: MAXIMUM_NOTE_LENGTH,
+        save: (note: string) => notes.push(note),
+      },
     }).props.children;
     assert.equal(localLabel.props.children, "Local note");
     assert.equal(localField.props["aria-label"], "Local note");

@@ -19,20 +19,22 @@ export interface LoadedWindow {
   hasMoreAfter?: boolean;
 }
 
-const PUBLIC_USER_FIELDS = [
-  "id",
-  "username",
-  "discriminator",
-  "global_name",
-  "avatar",
-  "avatar_color",
-  "bot",
-  "system",
-  "flags",
-];
-
 export const publicUser = <U extends object>(user: U): U =>
-  Object.fromEntries(Object.entries(user).filter(([key]) => PUBLIC_USER_FIELDS.includes(key))) as U;
+  Object.fromEntries(
+    Object.entries(user).filter(([key]) =>
+      [
+        "id",
+        "username",
+        "discriminator",
+        "global_name",
+        "avatar",
+        "avatar_color",
+        "bot",
+        "system",
+        "flags",
+      ].includes(key),
+    ),
+  ) as U;
 
 export const compareIds = (a: string, b: string): number =>
   a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);

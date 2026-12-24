@@ -10,8 +10,6 @@ import { settings } from "./settings";
 
 import STYLES from "./styles.css" with { type: "text" };
 
-const CATEGORY = "influx";
-
 interface SettingsTab {
   type: string;
   category: string;
@@ -90,7 +88,7 @@ export default definePlugin({
     return TABS.map(({ type, label, icon }) => ({
       type,
       label,
-      category: CATEGORY,
+      category: "influx",
       icon,
     }));
   },

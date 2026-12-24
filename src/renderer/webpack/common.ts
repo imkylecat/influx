@@ -304,8 +304,9 @@ export const goToMessage = lazy<(channelId: string, messageId: string) => void>(
   findByCode("setPendingJumpDispatch(", "viewContext"),
 );
 
+// Fluxer also exports descriptions under these names, so match the type of the value.
 export const UserFlags = lazy<Record<string, number>>(() =>
-  findByProperties("FRIENDLY_BOT_MANUAL_APPROVAL", "BUG_HUNTER", "SPAMMER"),
+  find((value) => typeof value.FRIENDLY_BOT_MANUAL_APPROVAL === "number"),
 );
 
 export const GuildFeatures = lazy<Record<string, string>>(() =>
